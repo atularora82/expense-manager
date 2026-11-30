@@ -28,7 +28,7 @@ function getField(row, ...names) {
 }
 
 const TYPE_ALIASES = {
-  bank: ["bank", "bank account", "savings", "current", "savings account"],
+  bank: ["bank", "bank account", "savings", "savings_account", "current", "savings account"],
   fixed_deposit: ["fd", "fixed deposit", "term deposit", "rd", "recurring deposit"],
   mutual_fund: ["mf", "mutual fund", "mutual funds", "sip"],
   stocks: ["stock", "stocks", "shares", "equity", "demat"],
@@ -46,23 +46,33 @@ const TYPE_ALIASES = {
 export function resolveFinanceRecordType(raw) {
   const s = String(raw || "").trim().toLowerCase();
   if (!s) return null;
-  if (financeRecordTypeMap[s]) return s;
+  const normalized = s.replace(/_/g, " ");
+  const candidates = s === normalized ? [s] : [s, normalized];
 
-  const byLabel = FINANCE_RECORD_TYPES.find((t) => t.label.toLowerCase() === s);
-  if (byLabel) return byLabel.id;
+  for (const candidate of candidates) {
+    if (financeRecordTypeMap[candidate]) return candidate;
 
-  for (const [typeId, aliases] of Object.entries(TYPE_ALIASES)) {
-    if (aliases.some((a) => s === a || s.includes(a))) return typeId;
+    const byLabel = FINANCE_RECORD_TYPES.find((t) => t.label.toLowerCase() === candidate);
+    if (byLabel) return byLabel.id;
+
+    for (const [typeId, aliases] of Object.entries(TYPE_ALIASES)) {
+      if (aliases.some((a) => candidate === a || candidate.includes(a))) return typeId;
+    }
+
+    const byPartialLabel = FINANCE_RECORD_TYPES.find((t) =>
+      t.label.toLowerCase().includes(candidate)
+    );
+    if (byPartialLabel) return byPartialLabel.id;
   }
 
-  const byPartialLabel = FINANCE_RECORD_TYPES.find((t) =>
-    t.label.toLowerCase().includes(s)
-  );
-  return byPartialLabel ? byPartialLabel.id : null;
+  return null;
 }
 
-function recordDedupeKey(memberId, type, title) {
-  return `${memberId}|${type}|${String(title || "").toLowerCase().trim()}`;
+/** Same member + type + identifier (preferred) or title when identifier is empty. */
+export function recordDedupeKey(memberId, type, title, identifier = "") {
+  const idPart = String(identifier || "").toLowerCase().trim();
+  if (idPart) return `${memberId}|${type}|id:${idPart}`;
+  return `${memberId}|${type}|title:${String(title || "").toLowerCase().trim()}`;
 }
 
 export const FAMILY_FINANCE_TEMPLATE_HEADERS = [
@@ -208,9 +218,9 @@ function parseRowToPreview(row, rowNum, registry) {
 
   let action = "add";
   if (memberMatch && type && title) {
-    const key = recordDedupeKey(memberMatch.id, type, title);
+    const key = recordDedupeKey(memberMatch.id, type, title, identifier);
     const existing = registry.records.find(
-      (r) => recordDedupeKey(r.memberId, r.type, r.title) === key
+      (r) => recordDedupeKey(r.memberId, r.type, r.title, r.identifier) === key
     );
     if (existing) action = "update";
   }
@@ -271,7 +281,7 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
 
   const records = registry.records.map((r) => ({ ...r }));
   const recordIndex = new Map(
-    records.map((r) => [recordDedupeKey(r.memberId, r.type, r.title), r.id])
+    records.map((r) => [recordDedupeKey(r.memberId, r.type, r.title, r.identifier), r.id])
   );
 
   let added = 0;
@@ -302,7 +312,9 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
       membersCreated += 1;
     }
 
-    const existingId = recordIndex.get(recordDedupeKey(memberId, row.type, row.title));
+    const existingId = recordIndex.get(
+      recordDedupeKey(memberId, row.type, row.title, row.identifier)
+    );
     if (existingId) {
       const idx = records.findIndex((r) => r.id === existingId);
       if (idx >= 0) {
@@ -337,7 +349,10 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
       continue;
     }
     records.push(created);
-    recordIndex.set(recordDedupeKey(memberId, row.type, row.title), created.id);
+    recordIndex.set(
+      recordDedupeKey(memberId, row.type, row.title, row.identifier),
+      created.id
+    );
     added += 1;
   }
 

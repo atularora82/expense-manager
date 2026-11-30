@@ -90,7 +90,8 @@ export default function FamilyFinanceBulkImport({ registry, onImportComplete }) 
       <div style={{ fontSize: 13, color: "var(--ledger-muted)", lineHeight: 1.55 }}>
         Upload a CSV or Excel file with columns: <strong>Member</strong>, <strong>Type</strong>,{" "}
         <strong>Title</strong>, <strong>Value</strong>, plus optional Institution, Identifier,
-        Maturity, As Of, Notes. Matching member + type + title updates the existing row.
+        Maturity, As Of, Notes. Rows match on member + type + Identifier (or Title if Identifier
+        is blank) — multiple FDs with the same name stay separate when Identifier differs.
       </div>
 
       <div style={{ fontSize: 11.5, color: "var(--ledger-text-tertiary)", lineHeight: 1.5 }}>
