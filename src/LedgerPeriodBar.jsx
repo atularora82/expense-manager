@@ -25,7 +25,8 @@ export default function LedgerPeriodBar({
   onRestore,
   exportDisabled,
   reportDisabled,
-  children,
+  hidePeriodControls = false,
+  embedded = false,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -51,16 +52,17 @@ export default function LedgerPeriodBar({
   }
 
   return (
-    <div className="ledger-sticky-bar">
+    <div className={embedded ? "ledger-period-bar" : "ledger-sticky-bar"}>
       <div
         style={{
           display: "flex",
           gap: 10,
           flexWrap: "wrap",
           alignItems: "center",
-          justifyContent: "space-between",
+          justifyContent: hidePeriodControls ? "flex-end" : "space-between",
         }}
       >
+        {!hidePeriodControls && (
         <div
           style={{
             display: "flex",
@@ -197,6 +199,7 @@ export default function LedgerPeriodBar({
             </div>
           )}
         </div>
+        )}
 
         <div
           style={{
@@ -206,7 +209,6 @@ export default function LedgerPeriodBar({
             flexWrap: "wrap",
           }}
         >
-          {children}
           <div ref={menuRef} style={{ position: "relative" }}>
             <button
               type="button"

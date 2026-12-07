@@ -11,6 +11,8 @@ import {
 } from "./familyFinance.js";
 import FamilyFinanceBulkImport from "./FamilyFinanceBulkImport.jsx";
 
+const MASKED_MONEY = "••••••";
+
 function fmtMoney(n) {
   const sign = n < 0 ? "-" : "";
   return (
@@ -23,6 +25,10 @@ function fmtMoney(n) {
   );
 }
 
+function displayMoney(amount, showValues) {
+  return showValues ? fmtMoney(amount) : MASKED_MONEY;
+}
+
 const labelStyle = {
   fontSize: 11,
   fontWeight: 600,
@@ -33,7 +39,7 @@ const labelStyle = {
   marginBottom: 5,
 };
 
-function SummaryCard({ label, amount, tone }) {
+function SummaryCard({ label, amount, tone, showValues }) {
   return (
     <div
       style={{
@@ -55,7 +61,7 @@ function SummaryCard({ label, amount, tone }) {
           color: tone,
         }}
       >
-        {fmtMoney(amount)}
+        {displayMoney(amount, showValues)}
       </div>
     </div>
   );
@@ -100,6 +106,7 @@ function RecordRow({
   onUpdateRecord,
   onRemoveRecord,
   showTopBorder = true,
+  showValues,
 }) {
   const typeInfo = financeRecordTypeMap[record.type] || financeRecordTypeMap.bank;
   const isLiability = typeInfo.side === "liability";
@@ -178,8 +185,8 @@ function RecordRow({
             color: isLiability ? "#A93B3B" : "#2F6B4F",
           }}
         >
-          {isLiability ? "-" : ""}
-          {fmtMoney(Math.abs(record.value))}
+          {showValues && isLiability ? "-" : ""}
+          {displayMoney(Math.abs(record.value), showValues)}
         </div>
         <div
           style={{
@@ -229,7 +236,17 @@ function RecordRow({
   );
 }
 
-function BucketSection({ bucket, records, showMember, registry, open, onToggle, onUpdateRecord, onRemoveRecord }) {
+function BucketSection({
+  bucket,
+  records,
+  showMember,
+  registry,
+  open,
+  onToggle,
+  onUpdateRecord,
+  onRemoveRecord,
+  showValues,
+}) {
   const stats = summarizeBucketRecords(records);
   const isLoans = bucket.id === "loans_credit";
   const headerTotal = isLoans ? stats.liabilities : stats.assets;
@@ -237,7 +254,7 @@ function BucketSection({ bucket, records, showMember, registry, open, onToggle, 
   const meta =
     stats.count === 0
       ? "No records"
-      : `${stats.count} · ${isLoans ? "Owed" : "Total"} ${fmtMoney(headerTotal)}`;
+      : `${stats.count} · ${isLoans ? "Owed" : "Total"} ${displayMoney(headerTotal, showValues)}`;
 
   return (
     <div style={{ marginBottom: 10 }}>
@@ -266,6 +283,7 @@ function BucketSection({ bucket, records, showMember, registry, open, onToggle, 
                 onUpdateRecord={onUpdateRecord}
                 onRemoveRecord={onRemoveRecord}
                 showTopBorder={i > 0}
+                showValues={showValues}
               />
             ))
           )}
@@ -282,6 +300,7 @@ function MemberHoldingsView({
   showMemberInRows,
   onUpdateRecord,
   onRemoveRecord,
+  showValues,
 }) {
   const grouped = useMemo(() => groupRecordsByBucket(records), [records]);
   const [openBuckets, setOpenBuckets] = useState(() =>
@@ -301,6 +320,7 @@ function MemberHoldingsView({
           onToggle={() => setOpenBuckets((prev) => ({ ...prev, [bucket.id]: !prev[bucket.id] }))}
           onUpdateRecord={onUpdateRecord}
           onRemoveRecord={onRemoveRecord}
+          showValues={showValues}
         />
       ))}
     </div>
@@ -322,6 +342,7 @@ export default function FamilyFinancePanel({
   const [showManageMembers, setShowManageMembers] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [showValues, setShowValues] = useState(false);
 
   const [formMemberId, setFormMemberId] = useState("");
 
@@ -361,6 +382,11 @@ export default function FamilyFinancePanel({
       setFormMemberId(registry.members[0].id);
     }
   }, [registry.members, activeMemberId, formMemberId]);
+
+  const householdSummary = useMemo(
+    () => summarizeFamilyFinance(registry, {}),
+    [registry]
+  );
 
   const summary = useMemo(
     () => summarizeFamilyFinance(registry, activeMemberId ? { memberId: activeMemberId } : {}),
@@ -422,13 +448,74 @@ export default function FamilyFinancePanel({
         view. Amounts are snapshots — update when you reconcile.
       </div>
 
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 12,
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 12,
+          padding: "12px 14px",
+          border: "1px solid var(--ledger-border)",
+          borderRadius: 8,
+          background: "var(--ledger-bg)",
+        }}
+      >
+        <div>
+          <div style={{ ...labelStyle, marginBottom: 4 }}>Grand total (household)</div>
+          <div
+            style={{
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: 20,
+              fontWeight: 600,
+              color: householdSummary.netWorth >= 0 ? "#3C6E91" : "#A93B3B",
+            }}
+          >
+            {displayMoney(householdSummary.netWorth, showValues)}
+          </div>
+          {showValues && householdSummary.recordCount > 0 && (
+            <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 4 }}>
+              Assets {fmtMoney(householdSummary.assets)} · Liabilities{" "}
+              {fmtMoney(householdSummary.liabilities)}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="ledger-btn ledger-btn-ghost"
+          style={{
+            textTransform: "none",
+            letterSpacing: "normal",
+            fontWeight: 600,
+            padding: "9px 14px",
+            flexShrink: 0,
+          }}
+          onClick={() => setShowValues((v) => !v)}
+          aria-pressed={showValues}
+        >
+          {showValues ? "Hide values" : "Show values"}
+        </button>
+      </div>
+
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-        <SummaryCard label="Total assets" amount={summary.assets} tone="#2F6B4F" />
-        <SummaryCard label="Total liabilities" amount={summary.liabilities} tone="#A93B3B" />
+        <SummaryCard
+          label="Total assets"
+          amount={summary.assets}
+          tone="#2F6B4F"
+          showValues={showValues}
+        />
+        <SummaryCard
+          label="Total liabilities"
+          amount={summary.liabilities}
+          tone="#A93B3B"
+          showValues={showValues}
+        />
         <SummaryCard
           label="Net worth"
           amount={summary.netWorth}
           tone={summary.netWorth >= 0 ? "#3C6E91" : "#A93B3B"}
+          showValues={showValues}
         />
       </div>
       <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginBottom: 16 }}>
@@ -510,6 +597,7 @@ export default function FamilyFinancePanel({
                 records={records}
                 onUpdateRecord={onUpdateRecord}
                 onRemoveRecord={onRemoveRecord}
+                showValues={showValues}
               />
             );
           })}
@@ -533,6 +621,7 @@ export default function FamilyFinancePanel({
               showMemberInRows={false}
               onUpdateRecord={onUpdateRecord}
               onRemoveRecord={onRemoveRecord}
+              showValues={showValues}
             />
           )}
         </div>
@@ -783,6 +872,7 @@ function HouseholdMemberBlock({
   records,
   onUpdateRecord,
   onRemoveRecord,
+  showValues,
 }) {
   const [open, setOpen] = useState(true);
 
@@ -790,7 +880,7 @@ function HouseholdMemberBlock({
     <div style={{ marginBottom: 14 }}>
       <CollapseHeader
         title={member.name}
-        meta={`Net ${fmtMoney(memberSummary.netWorth)} · ${memberSummary.recordCount} record${
+        meta={`Net ${displayMoney(memberSummary.netWorth, showValues)} · ${memberSummary.recordCount} record${
           memberSummary.recordCount === 1 ? "" : "s"
         }`}
         open={open}
@@ -805,6 +895,7 @@ function HouseholdMemberBlock({
             showMemberInRows={false}
             onUpdateRecord={onUpdateRecord}
             onRemoveRecord={onRemoveRecord}
+            showValues={showValues}
           />
         </div>
       )}

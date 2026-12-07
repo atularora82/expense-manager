@@ -187,6 +187,14 @@ export default function MonthlyBudgetSection({
   onApplyBudgets,
   avgSpendingByCategory,
   onUseCategoryAvg,
+  suggestedIncome = 0,
+  monthIncome = 0,
+  detectedEmi,
+  savedEmi,
+  customIncome = "",
+  onCustomIncomeChange,
+  emiInput = "",
+  onEmiInputChange,
 }) {
   const needs = categories.filter((c) => getCategoryBucket(c.id, budgetSettings) === "needs");
   const wants = categories.filter((c) => getCategoryBucket(c.id, budgetSettings) === "wants");
@@ -247,7 +255,18 @@ export default function MonthlyBudgetSection({
         <div style={{ fontSize: 12.5, color: "var(--ledger-muted)", marginBottom: 12, lineHeight: 1.45 }}>
           Classify each category, then auto-fill limits from an <strong>income rule</strong> or your{" "}
           <strong>3-month average</strong> spending. Use <strong>Avg</strong> on any row to copy
-          history into that limit.
+          history into that limit. Bucket progress (Needs / Wants / Invest) is on{" "}
+          <strong>Overview</strong> in month view.
+          {suggestedIncome > 0 && budgetSettings.budgetMethod !== "avg-spend" ? (
+            <>
+              {" "}
+              Suggested income basis {fmtMoney(suggestedIncome)}
+              {monthIncome > 0 ? " (this month)" : " (3-month avg)"}.
+            </>
+          ) : null}
+          {detectedEmi && budgetSettings.budgetMethod !== "avg-spend" ? (
+            <> EMI detected: {fmtMoney(detectedEmi.amount)}.</>
+          ) : null}
         </div>
         <div
           style={{
@@ -273,23 +292,57 @@ export default function MonthlyBudgetSection({
             </select>
           </div>
           {budgetSettings.budgetMethod !== "avg-spend" && (
-            <div>
-              <label style={fieldLabel}>Income rule</label>
-              <select
-                className="ledger-select"
-                style={{ minWidth: 180 }}
-                value={budgetSettings.allocationModelId || "50-30-20"}
-                onChange={(e) =>
-                  onBudgetSettingsChange({ allocationModelId: e.target.value })
-                }
-              >
-                {ALLOCATION_MODELS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <>
+              <div>
+                <label style={fieldLabel}>Income rule</label>
+                <select
+                  className="ledger-select"
+                  style={{ minWidth: 180 }}
+                  value={budgetSettings.allocationModelId || "50-30-20"}
+                  onChange={(e) =>
+                    onBudgetSettingsChange({ allocationModelId: e.target.value })
+                  }
+                >
+                  {ALLOCATION_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={fieldLabel}>Monthly income</label>
+                <input
+                  className="ledger-input"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  placeholder={suggestedIncome > 0 ? String(suggestedIncome) : "e.g. 80000"}
+                  value={customIncome}
+                  onChange={(e) => onCustomIncomeChange?.(e.target.value)}
+                  style={{ width: 130 }}
+                />
+              </div>
+              <div>
+                <label style={fieldLabel}>Home loan EMI</label>
+                <input
+                  className="ledger-input"
+                  type="number"
+                  min="0"
+                  step="100"
+                  placeholder={
+                    savedEmi
+                      ? String(savedEmi)
+                      : detectedEmi
+                      ? String(detectedEmi.amount)
+                      : "Optional"
+                  }
+                  value={emiInput}
+                  onChange={(e) => onEmiInputChange?.(e.target.value)}
+                  style={{ width: 120 }}
+                />
+              </div>
+            </>
           )}
           <button
             type="button"

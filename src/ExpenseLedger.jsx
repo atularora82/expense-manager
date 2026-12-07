@@ -103,7 +103,10 @@ import MonthlyAllocationPanel from "./MonthlyAllocationPanel.jsx";
 import MonthlyBudgetSection from "./MonthlyBudgetSection.jsx";
 import SplitTransactionModal from "./SplitTransactionModal.jsx";
 import LedgerTabBar from "./LedgerTabBar.jsx";
+import LedgerTabPanel from "./LedgerTabPanel.jsx";
 import LedgerPeriodBar from "./LedgerPeriodBar.jsx";
+import LedgerEntryRow from "./LedgerEntryRow.jsx";
+import LedgerModal from "./LedgerModal.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import {
   buildMonthlyAllocationOverview,
@@ -548,14 +551,14 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [showRecurring, setShowRecurring] = useState(false);
   const [showTransactions, setShowTransactions] = useState(true);
-  const [showExpenseDetails, setShowExpenseDetails] = useState(false);
-  const [showCumulativeChart, setShowCumulativeChart] = useState(false);
+  const [showExpenseDetails, setShowExpenseDetails] = useState(true);
+  const [showCumulativeChart, setShowCumulativeChart] = useState(true);
   const [showCumulativeIncomeChart, setShowCumulativeIncomeChart] = useState(false);
   const [showCumulativeInvestmentChart, setShowCumulativeInvestmentChart] =
     useState(false);
   const [showInvestmentDetails, setShowInvestmentDetails] = useState(false);
   const [showIncomeDetails, setShowIncomeDetails] = useState(false);
-  const [showSavingTips, setShowSavingTips] = useState(true);
+  const [showSavingTips, setShowSavingTips] = useState(false);
   const [showAccounts, setShowAccounts] = useState(false);
   const [showAbout, setShowAbout] = useState(true);
   const [showSavingsGoals, setShowSavingsGoals] = useState(true);
@@ -1391,183 +1394,25 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           background: "var(--ledger-surface)",
         }}
       >
-        {list.map((en, i) => {
-          const cat = catInfoFor(en.type, en.category);
-          const isIncome = en.type === "income";
-          const isInvestment = en.type === "investment";
-          const amountColor = isIncome
-            ? "#2F6B4F"
-            : isInvestment
-            ? "#4A5A91"
-            : "var(--ledger-text)";
-          const amountPrefix = isIncome ? "+" : isInvestment ? "↗" : "-";
-          const isSelected = selectedEntryIds.includes(en.id);
-          return (
-            <div
-              key={en.id}
-              className="row-hover"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 14,
-                padding: "13px 18px",
-                borderTop: i === 0 ? "none" : "1px dashed var(--ledger-border-light)",
-                opacity: en.hidden ? 0.65 : 1,
-                background: isSelected ? "#F0EBDD" : en.hidden ? "#FAF7F0" : undefined,
-              }}
-            >
-              {bulkSelectMode && accounts.length > 0 && (
-                <input
-                  type="checkbox"
-                  className="import-preview-check"
-                  checked={isSelected}
-                  onChange={() => toggleEntrySelection(en.id)}
-                  aria-label={`Select ${en.description}`}
-                />
-              )}
-              <div
-                style={{
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: 12,
-                  color: "var(--ledger-muted)",
-                  width: 92,
-                  flexShrink: 0,
-                  lineHeight: 1.3,
-                }}
-              >
-                <div>{fmtDateFull(en.date)}</div>
-                {en.recordedAt && en.date !== en.recordedAt.slice(0, 10) && (
-                  <div style={{ fontSize: 10, color: "var(--ledger-text-tertiary)", marginTop: 2 }}>
-                    Logged {fmtDateFull(en.recordedAt.slice(0, 10))}
-                  </div>
-                )}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 14,
-                    color: "var(--ledger-text)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {en.description}
-                </div>
-                {en.hidden && (
-                  <div style={{ fontSize: 11, color: "var(--ledger-text-tertiary)", marginTop: 3 }}>
-                    Hidden from totals &amp; reports
-                  </div>
-                )}
-                {en.label && (
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: "#3C6E91",
-                      marginTop: 3,
-                    }}
-                  >
-                    {en.label}
-                  </div>
-                )}
-                {en.splitGroupId && (
-                  <div style={{ fontSize: 11, color: "#8B5E34", marginTop: 3 }}>
-                    Split entry
-                    {en.description.includes(" — ") && (
-                      <span style={{ color: "var(--ledger-text-tertiary)" }}>
-                        {" "}
-                        · {en.description.slice(en.description.indexOf(" — ") + 3)}
-                      </span>
-                    )}
-                  </div>
-                )}
-                {en.accountId && accountLabel(accounts, en.accountId) && (
-                  <div style={{ fontSize: 11, color: "var(--ledger-text-tertiary)", marginTop: 3 }}>
-                    {accountLabel(accounts, en.accountId)}
-                  </div>
-                )}
-              </div>
-              <div
-                className="cat-stamp"
-                style={{ color: cat.color, borderColor: cat.color }}
-              >
-                {cat.label}
-              </div>
-              <div
-                style={{
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: amountColor,
-                  width: 90,
-                  textAlign: "right",
-                  flexShrink: 0,
-                }}
-              >
-                {amountPrefix}
-                {fmtMoney(en.amount)}
-              </div>
-              <div style={{ display: "flex", gap: 4, flexShrink: 0, flexWrap: "wrap" }}>
-                <button
-                  onClick={() => toggleEntryHidden(en.id)}
-                  title={en.hidden ? "Show in ledger" : "Hide from ledger"}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: en.hidden ? "#3C6E91" : "var(--ledger-muted)",
-                    fontSize: 13,
-                    padding: 4,
-                  }}
-                >
-                  {en.hidden ? "Unhide" : "Hide"}
-                </button>
-                <button
-                  onClick={() => openSplitModal(en)}
-                  title="Split across categories"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#8B5E34",
-                    fontSize: 13,
-                    padding: 4,
-                  }}
-                >
-                  Split
-                </button>
-                <button
-                  onClick={() => handleEdit(en)}
-                  title="Edit"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "var(--ledger-muted)",
-                    fontSize: 13,
-                    padding: 4,
-                  }}
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => handleDelete(en.id)}
-                  title="Delete"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#A93B3B",
-                    fontSize: 13,
-                    padding: 4,
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        {list.map((en, i) => (
+          <LedgerEntryRow
+            key={en.id}
+            entry={en}
+            cat={catInfoFor(en.type, en.category)}
+            isFirst={i === 0}
+            showBulkSelect={bulkSelectMode && accounts.length > 0}
+            isSelected={selectedEntryIds.includes(en.id)}
+            onToggleSelect={toggleEntrySelection}
+            fmtDateFull={fmtDateFull}
+            fmtMoney={fmtMoney}
+            accountLabel={accountLabel}
+            accounts={accounts}
+            onToggleHidden={toggleEntryHidden}
+            onSplit={openSplitModal}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        ))}
       </div>
     );
   }
@@ -3126,6 +2971,10 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           overflow: auto;
           padding: 22px 24px;
         }
+        .ledger-modal:focus { outline: none; }
+        .ledger-modal:focus-visible {
+          box-shadow: 0 0 0 3px var(--ledger-focus-ring);
+        }
         .ledger-search-wrap {
           position: relative;
           margin-bottom: 28px;
@@ -3158,6 +3007,193 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           .lg-header { flex-direction: column !important; align-items: flex-start !important; gap: 16px !important; }
           .goals-form-grid, .accounts-form-grid, .family-finance-form-grid { grid-template-columns: 1fr !important; }
         }
+        .ledger-entry-row {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 13px 18px;
+        }
+        .ledger-entry-date {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 12px;
+          color: var(--ledger-muted);
+          width: 92px;
+          flex-shrink: 0;
+          line-height: 1.3;
+        }
+        .ledger-entry-logged {
+          font-size: 10px;
+          color: var(--ledger-text-tertiary);
+          margin-top: 2px;
+        }
+        .ledger-entry-secondary {
+          display: contents;
+        }
+        .ledger-entry-details {
+          flex: 1;
+          min-width: 0;
+        }
+        .ledger-entry-desc {
+          font-size: 14px;
+          color: var(--ledger-text);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .ledger-entry-meta {
+          font-size: 11px;
+          color: var(--ledger-text-tertiary);
+          margin-top: 3px;
+        }
+        .ledger-entry-meta-label { color: #3C6E91; }
+        .ledger-entry-meta-split { color: #8B5E34; }
+        .ledger-entry-meta-muted { color: var(--ledger-text-tertiary); }
+        .ledger-entry-cat { flex-shrink: 0; }
+        .ledger-entry-amount {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 14px;
+          font-weight: 600;
+          width: 90px;
+          text-align: right;
+          flex-shrink: 0;
+        }
+        .ledger-entry-actions-wrap {
+          position: relative;
+          flex-shrink: 0;
+        }
+        .ledger-entry-actions-inline {
+          display: flex;
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+        .ledger-entry-action-btn {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: var(--ledger-muted);
+          font-size: 13px;
+          padding: 4px;
+        }
+        .ledger-entry-actions-menu-btn {
+          display: none;
+          text-transform: none;
+          letter-spacing: normal;
+          font-weight: 600;
+          padding: 6px 10px;
+          line-height: 1;
+        }
+        .ledger-entry-actions-menu {
+          position: absolute;
+          right: 0;
+          top: calc(100% + 4px);
+          min-width: 140px;
+          background: var(--ledger-surface);
+          border: 1px solid var(--ledger-border);
+          border-radius: 8px;
+          box-shadow: 0 8px 24px rgba(31,42,34,0.12);
+          z-index: 30;
+          overflow: hidden;
+        }
+        .ledger-entry-actions-menu-item {
+          display: block;
+          width: 100%;
+          padding: 10px 14px;
+          border: none;
+          border-bottom: 1px solid var(--ledger-fill);
+          background: none;
+          text-align: left;
+          font-size: 13px;
+          color: var(--ledger-text);
+          cursor: pointer;
+        }
+        .ledger-entry-actions-menu-item:last-child { border-bottom: none; }
+        .ledger-entry-actions-menu-item:hover { background: var(--ledger-row-hover); }
+        @media (max-width: 640px) {
+          .ledger-entry-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            grid-template-rows: auto auto;
+            gap: 8px 10px;
+            align-items: start;
+            padding: 12px 14px;
+          }
+          .ledger-entry-row:has(.ledger-entry-bulk) {
+            grid-template-columns: auto 1fr auto auto;
+          }
+          .ledger-entry-bulk {
+            grid-row: 1 / span 2;
+            align-self: center;
+            padding-top: 2px;
+          }
+          .ledger-entry-date {
+            width: auto;
+            grid-column: 1;
+            grid-row: 1;
+          }
+          .ledger-entry-row:has(.ledger-entry-bulk) .ledger-entry-date {
+            grid-column: 2;
+          }
+          .ledger-entry-amount {
+            grid-row: 1;
+            width: auto;
+            font-size: 13px;
+          }
+          .ledger-entry-row:not(:has(.ledger-entry-bulk)) .ledger-entry-amount {
+            grid-column: 2;
+          }
+          .ledger-entry-row:has(.ledger-entry-bulk) .ledger-entry-amount {
+            grid-column: 3;
+          }
+          .ledger-entry-actions-wrap {
+            grid-row: 1;
+            justify-self: end;
+          }
+          .ledger-entry-row:not(:has(.ledger-entry-bulk)) .ledger-entry-actions-wrap {
+            grid-column: 3;
+          }
+          .ledger-entry-row:has(.ledger-entry-bulk) .ledger-entry-actions-wrap {
+            grid-column: 4;
+          }
+          .ledger-entry-secondary {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 8px;
+            grid-column: 1 / -1;
+            grid-row: 2;
+          }
+          .ledger-entry-row:has(.ledger-entry-bulk) .ledger-entry-secondary {
+            grid-column: 2 / -1;
+          }
+          .ledger-entry-details {
+            flex: 1 1 180px;
+            min-width: 0;
+          }
+          .ledger-entry-desc {
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+          .ledger-entry-meta { margin-top: 0; }
+          .ledger-entry-actions-inline { display: none; }
+          .ledger-entry-actions-menu-btn { display: inline-flex; }
+        }
+        .ledger-sticky-shell {
+          position: sticky;
+          top: 0;
+          z-index: 40;
+          background: var(--ledger-sticky-bg);
+          padding: 12px 0 14px;
+          margin-bottom: 8px;
+          border-bottom: 1px solid var(--ledger-border-light);
+        }
+        .ledger-tab-nav {
+          padding-bottom: 12px;
+          margin-bottom: 12px;
+          border-bottom: 1px dashed var(--ledger-border-light);
+        }
         .ledger-sticky-bar {
           position: sticky;
           top: 0;
@@ -3167,6 +3203,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           margin-bottom: 8px;
           border-bottom: 1px solid var(--ledger-border-light);
         }
+        .ledger-period-bar { padding-top: 0; }
         .ledger-tab-btn { border-radius: 4px !important; }
         .ledger-tab-btn.active { background: var(--ledger-btn-primary-bg); color: var(--ledger-btn-primary-text); border-color: var(--ledger-btn-primary-bg); }
         @media print {
@@ -3400,34 +3437,39 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           )}
         </div>
 
-        <LedgerPeriodBar
-          periodMode={periodMode}
-          switchPeriodMode={switchPeriodMode}
-          year={year}
-          setYear={setYear}
-          month={month}
-          setMonth={setMonth}
-          weekAnchor={weekAnchor}
-          setWeekAnchor={setWeekAnchor}
-          weekRange={weekRange}
-          years={years}
-          months={months}
-          monthNameOnly={monthNameOnly}
-          weekLabel={weekLabel}
-          todayStr={todayStr}
-          toISODate={toISODate}
-          setPeriodDrillDay={setPeriodDrillDay}
-          setFilterCat={setFilterCat}
-          onClearDrill={clearPeriodDrill}
-          onExportCSV={exportCSV}
-          onPeriodReport={openPeriodReport}
-          onBackup={exportBackup}
-          onRestore={() => backupInputRef.current?.click()}
-          exportDisabled={displayEntries.length === 0}
-          reportDisabled={periodEntries.length === 0 || globalSearchActive}
-        >
+        <div className="ledger-sticky-shell">
           <LedgerTabBar activeTab={activeTab} onChange={setActiveTab} />
-        </LedgerPeriodBar>
+          <LedgerPeriodBar
+            embedded
+            hidePeriodControls={
+              activeTab === "settings" || activeTab === "family"
+            }
+            periodMode={periodMode}
+            switchPeriodMode={switchPeriodMode}
+            year={year}
+            setYear={setYear}
+            month={month}
+            setMonth={setMonth}
+            weekAnchor={weekAnchor}
+            setWeekAnchor={setWeekAnchor}
+            weekRange={weekRange}
+            years={years}
+            months={months}
+            monthNameOnly={monthNameOnly}
+            weekLabel={weekLabel}
+            todayStr={todayStr}
+            toISODate={toISODate}
+            setPeriodDrillDay={setPeriodDrillDay}
+            setFilterCat={setFilterCat}
+            onClearDrill={clearPeriodDrill}
+            onExportCSV={exportCSV}
+            onPeriodReport={openPeriodReport}
+            onBackup={exportBackup}
+            onRestore={() => backupInputRef.current?.click()}
+            exportDisabled={displayEntries.length === 0}
+            reportDisabled={periodEntries.length === 0 || globalSearchActive}
+          />
+        </div>
 
         {importNote && (
           <div
@@ -3475,8 +3517,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           onChange={handleRestoreBackup}
         />
 
-        {activeTab === "transactions" && (
-          <>
+        <LedgerTabPanel tabId="transactions" activeTab={activeTab}>
         {/* Primary input: bank statement import */}
         <div
           onDragOver={(e) => {
@@ -4055,252 +4096,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           </div>
         </form>
         </CollapsiblePanel>
-          </>
-        )}
 
-        {activeTab === "plan" && !globalSearchActive && (
-          <>
-        {/* Recurring entries */}
-        <div
-          style={{
-            background: "var(--ledger-surface)",
-            border: "1px solid var(--ledger-border)",
-            borderRadius: 8,
-            marginBottom: 28,
-            overflow: "hidden",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setShowRecurring((v) => !v)}
-            style={{
-              width: "100%",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "14px 18px",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "'Fraunces', serif",
-              fontSize: 15,
-              fontWeight: 600,
-              color: "var(--ledger-text)",
-            }}
-          >
-            Recurring entries ({recurring.length})
-            <span style={{ fontSize: 12, color: "var(--ledger-muted)" }}>
-              {showRecurring ? "Hide" : "Show"}
-            </span>
-          </button>
-          {showRecurring && (
-            <div style={{ borderTop: "1px dashed var(--ledger-border-light)", padding: "12px 18px 16px" }}>
-              {recurringSuggestions.length > 0 && (
-                <div style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      color: "var(--ledger-muted)",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Detected patterns
-                  </div>
-                  <div style={{ fontSize: 12.5, color: "var(--ledger-muted)", marginBottom: 10 }}>
-                    These look like subscriptions or regular payments from your ledger.
-                  </div>
-                  {recurringSuggestions.map((s) => {
-                    const cat = catInfoFor(s.type, s.category);
-                    return (
-                      <div
-                        key={s.id}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12,
-                          padding: "10px 0",
-                          borderTop: "1px dashed var(--ledger-border-light)",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div style={{ flex: 1, minWidth: 140 }}>
-                          <div style={{ fontSize: 14, color: "var(--ledger-text)" }}>{s.description}</div>
-                          <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 2 }}>
-                            {s.frequency === "weekly" ? "Weekly" : "Monthly"} &middot;{" "}
-                            {s.occurrences} times
-                          </div>
-                        </div>
-                        {cat && (
-                          <div
-                            className="cat-stamp"
-                            style={{ color: cat.color, borderColor: cat.color }}
-                          >
-                            {cat.label}
-                          </div>
-                        )}
-                        <div
-                          style={{
-                            fontFamily: "'IBM Plex Mono', monospace",
-                            fontSize: 13,
-                            fontWeight: 600,
-                          }}
-                        >
-                          {fmtMoney(s.amount)}
-                        </div>
-                        <button
-                          type="button"
-                          className="ledger-btn ledger-btn-ghost"
-                          style={{
-                            textTransform: "none",
-                            letterSpacing: "normal",
-                            fontWeight: 500,
-                            padding: "6px 10px",
-                          }}
-                          onClick={() => addRecurringSuggestion(s)}
-                        >
-                          Add recurring
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {recurring.length === 0 && recurringSuggestions.length === 0 ? (
-                <div style={{ fontSize: 13, color: "var(--ledger-muted)" }}>
-                  No recurring entries yet. Check &ldquo;Repeat this entry&rdquo; when adding Netflix, rent, salary, etc.
-                </div>
-              ) : (
-                recurring.map((r, i) => {
-                  const cat = catInfoFor(r.type, r.category);
-                  return (
-                    <div
-                      key={r.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        padding: "10px 0",
-                        borderTop: i === 0 ? "none" : "1px dashed var(--ledger-border-light)",
-                        flexWrap: "wrap",
-                        opacity: r.active === false ? 0.55 : 1,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 140 }}>
-                        <div style={{ fontSize: 14, color: "var(--ledger-text)" }}>{r.description}</div>
-                        <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 2 }}>
-                          {r.frequency === "weekly" ? "Every week" : `Day ${r.dayOfMonth} each month`}
-                          {r.active === false && " · paused"}
-                        </div>
-                      </div>
-                      <div
-                        className="cat-stamp"
-                        style={{ color: cat.color, borderColor: cat.color }}
-                      >
-                        {cat.label}
-                      </div>
-                      <div
-                        style={{
-                          fontFamily: "'IBM Plex Mono', monospace",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          width: 80,
-                          textAlign: "right",
-                        }}
-                      >
-                        {fmtMoney(r.amount)}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => toggleRecurringActive(r.id)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          color: "var(--ledger-muted)",
-                          fontSize: 12,
-                        }}
-                      >
-                        {r.active === false ? "Resume" : "Pause"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteRecurring(r.id)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          color: "#A93B3B",
-                          fontSize: 12,
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-
-        <CollapsiblePanel
-          title="Savings goals"
-          meta={
-            savingsGoals.length > 0
-              ? `${savingsGoals.length} goal${savingsGoals.length === 1 ? "" : "s"}`
-              : "Track progress toward targets"
-          }
-          open={showSavingsGoals}
-          onToggle={() => setShowSavingsGoals((v) => !v)}
-        >
-          <SavingsGoalsPanel
-            goals={savingsGoals}
-            onAdd={addSavingsGoal}
-            onUpdate={updateSavingsGoal}
-            onRemove={removeSavingsGoal}
-          />
-        </CollapsiblePanel>
-
-        {periodMode === "month" ? (
-          <MonthlyBudgetSection
-            monthLabel={monthLabel(month)}
-            categories={CATEGORIES}
-            catTotals={catTotals}
-            budgets={budgets}
-            budgetValueFor={budgetValueFor}
-            updateBudgetDraft={updateBudgetDraft}
-            commitBudget={commitBudget}
-            fmtMoney={fmtMoney}
-            zeroSpendRebalancePreview={zeroSpendRebalancePreview}
-            onMoveUnusedBudgets={moveUnusedBudgets}
-            catMap={catMap}
-            budgetSettings={budgetSettings}
-            onBudgetSettingsChange={handleBudgetSettingsChange}
-            onCategoryBucketChange={handleCategoryBucketChange}
-            onApplyBudgets={setupMonthlyBudgets}
-            avgSpendingByCategory={avgSpendingByCategory}
-            onUseCategoryAvg={handleUseCategoryAvg}
-          />
-        ) : (
-          <div
-            style={{
-              fontSize: 12.5,
-              color: "var(--ledger-muted)",
-              marginBottom: 28,
-            }}
-          >
-            Category limits are tracked monthly — switch to Month view in the toolbar above.
-          </div>
-        )}
-
-          </>
-        )}
-
-        {activeTab === "transactions" && (
-          <>
         {/* Filters */}
         <div
           style={{
@@ -4601,11 +4397,261 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             {renderEntryRows(displayEntries)}
           </CollapsiblePanel>
         )}
-          </>
+        </LedgerTabPanel>
+
+        <LedgerTabPanel tabId="plan" activeTab={activeTab} when={!globalSearchActive}>
+        {/* Recurring entries */}
+        <div
+          style={{
+            background: "var(--ledger-surface)",
+            border: "1px solid var(--ledger-border)",
+            borderRadius: 8,
+            marginBottom: 28,
+            overflow: "hidden",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setShowRecurring((v) => !v)}
+            style={{
+              width: "100%",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "14px 18px",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              fontFamily: "'Fraunces', serif",
+              fontSize: 15,
+              fontWeight: 600,
+              color: "var(--ledger-text)",
+            }}
+          >
+            Recurring entries ({recurring.length})
+            <span style={{ fontSize: 12, color: "var(--ledger-muted)" }}>
+              {showRecurring ? "Hide" : "Show"}
+            </span>
+          </button>
+          {showRecurring && (
+            <div style={{ borderTop: "1px dashed var(--ledger-border-light)", padding: "12px 18px 16px" }}>
+              {recurringSuggestions.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: "var(--ledger-muted)",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Detected patterns
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "var(--ledger-muted)", marginBottom: 10 }}>
+                    These look like subscriptions or regular payments from your ledger.
+                  </div>
+                  {recurringSuggestions.map((s) => {
+                    const cat = catInfoFor(s.type, s.category);
+                    return (
+                      <div
+                        key={s.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: "10px 0",
+                          borderTop: "1px dashed var(--ledger-border-light)",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div style={{ flex: 1, minWidth: 140 }}>
+                          <div style={{ fontSize: 14, color: "var(--ledger-text)" }}>{s.description}</div>
+                          <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 2 }}>
+                            {s.frequency === "weekly" ? "Weekly" : "Monthly"} &middot;{" "}
+                            {s.occurrences} times
+                          </div>
+                        </div>
+                        {cat && (
+                          <div
+                            className="cat-stamp"
+                            style={{ color: cat.color, borderColor: cat.color }}
+                          >
+                            {cat.label}
+                          </div>
+                        )}
+                        <div
+                          style={{
+                            fontFamily: "'IBM Plex Mono', monospace",
+                            fontSize: 13,
+                            fontWeight: 600,
+                          }}
+                        >
+                          {fmtMoney(s.amount)}
+                        </div>
+                        <button
+                          type="button"
+                          className="ledger-btn ledger-btn-ghost"
+                          style={{
+                            textTransform: "none",
+                            letterSpacing: "normal",
+                            fontWeight: 500,
+                            padding: "6px 10px",
+                          }}
+                          onClick={() => addRecurringSuggestion(s)}
+                        >
+                          Add recurring
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {recurring.length === 0 && recurringSuggestions.length === 0 ? (
+                <div style={{ fontSize: 13, color: "var(--ledger-muted)" }}>
+                  No recurring entries yet. Check &ldquo;Repeat this entry&rdquo; when adding Netflix, rent, salary, etc.
+                </div>
+              ) : (
+                recurring.map((r, i) => {
+                  const cat = catInfoFor(r.type, r.category);
+                  return (
+                    <div
+                      key={r.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "10px 0",
+                        borderTop: i === 0 ? "none" : "1px dashed var(--ledger-border-light)",
+                        flexWrap: "wrap",
+                        opacity: r.active === false ? 0.55 : 1,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 140 }}>
+                        <div style={{ fontSize: 14, color: "var(--ledger-text)" }}>{r.description}</div>
+                        <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 2 }}>
+                          {r.frequency === "weekly" ? "Every week" : `Day ${r.dayOfMonth} each month`}
+                          {r.active === false && " · paused"}
+                        </div>
+                      </div>
+                      <div
+                        className="cat-stamp"
+                        style={{ color: cat.color, borderColor: cat.color }}
+                      >
+                        {cat.label}
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: "'IBM Plex Mono', monospace",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          width: 80,
+                          textAlign: "right",
+                        }}
+                      >
+                        {fmtMoney(r.amount)}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleRecurringActive(r.id)}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: "var(--ledger-muted)",
+                          fontSize: 12,
+                        }}
+                      >
+                        {r.active === false ? "Resume" : "Pause"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteRecurring(r.id)}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          cursor: "pointer",
+                          color: "#A93B3B",
+                          fontSize: 12,
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+
+        <CollapsiblePanel
+          title="Savings goals"
+          meta={
+            savingsGoals.length > 0
+              ? `${savingsGoals.length} goal${savingsGoals.length === 1 ? "" : "s"}`
+              : "Track progress toward targets"
+          }
+          open={showSavingsGoals}
+          onToggle={() => setShowSavingsGoals((v) => !v)}
+        >
+          <SavingsGoalsPanel
+            goals={savingsGoals}
+            onAdd={addSavingsGoal}
+            onUpdate={updateSavingsGoal}
+            onRemove={removeSavingsGoal}
+          />
+        </CollapsiblePanel>
+
+        {periodMode === "month" ? (
+          <MonthlyBudgetSection
+            monthLabel={monthLabel(month)}
+            categories={CATEGORIES}
+            catTotals={catTotals}
+            budgets={budgets}
+            budgetValueFor={budgetValueFor}
+            updateBudgetDraft={updateBudgetDraft}
+            commitBudget={commitBudget}
+            fmtMoney={fmtMoney}
+            zeroSpendRebalancePreview={zeroSpendRebalancePreview}
+            onMoveUnusedBudgets={moveUnusedBudgets}
+            catMap={catMap}
+            budgetSettings={budgetSettings}
+            onBudgetSettingsChange={handleBudgetSettingsChange}
+            onCategoryBucketChange={handleCategoryBucketChange}
+            onApplyBudgets={setupMonthlyBudgets}
+            avgSpendingByCategory={avgSpendingByCategory}
+            onUseCategoryAvg={handleUseCategoryAvg}
+            suggestedIncome={suggestedBudgetIncome}
+            monthIncome={monthIncomeForBudget}
+            detectedEmi={detectedHomeLoanEmi}
+            savedEmi={budgetSettings.housingEmiAmount}
+            customIncome={budgetCustomIncome}
+            onCustomIncomeChange={setBudgetCustomIncome}
+            emiInput={budgetEmiInput}
+            onEmiInputChange={setBudgetEmiInput}
+          />
+        ) : (
+          <div
+            style={{
+              fontSize: 12.5,
+              color: "var(--ledger-muted)",
+              marginBottom: 28,
+            }}
+          >
+            Category limits are tracked monthly — switch to Month view in the toolbar above.
+          </div>
         )}
 
-        {activeTab === "overview" && !globalSearchActive && (
-          <>
+        </LedgerTabPanel>
+
+
+        <LedgerTabPanel
+          tabId="overview"
+          activeTab={activeTab}
+          when={!globalSearchActive}
+        >
         {renderDrillBreadcrumbs()}
 
         {!globalSearchActive &&
@@ -4696,8 +4742,383 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           </div>
         )}
 
+        {cumulativeExpenseChart &&
+          (filterType === "all" || filterType === "expense") && (
+            <CollapsiblePanel
+              title="Cumulative spending"
+              meta={`${fmtMoney(cumulativeExpenseChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
+              open={showCumulativeChart}
+              onToggle={() => setShowCumulativeChart((v) => !v)}
+            >
+              <CumulativeCategoryChart
+                chartData={cumulativeExpenseChart.render}
+                subtitle={cumulativeExpenseSubtitle}
+                emptyMessage="No expense data to chart for this period."
+                ariaLabel="Cumulative spending by category"
+              />
+            </CollapsiblePanel>
+          )}
+
+        {(catTotals.length > 0 ||
+          expenseEntries.length > 0 ||
+          (!globalSearchActive &&
+            ((periodMode === "year" && monthlyExpenseTotals.length > 0) ||
+              (periodMode === "month" && weeklyExpenseTotals.length > 0) ||
+              (periodMode === "week" && dailyExpenseTotals.length > 0)))) &&
+          (filterType === "all" || filterType === "expense") && (
+            <CollapsiblePanel
+              title="Spending breakdown"
+              meta={`${fmtMoney(periodExpenseTotal)} · ${expenseEntries.length} entr${expenseEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
+              open={showExpenseDetails}
+              onToggle={() => setShowExpenseDetails((v) => !v)}
+            >
+              {!globalSearchActive &&
+                periodMode === "year" &&
+                monthlyExpenseTotals.length > 0 && (
+                  <div style={{ marginBottom: 16 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        color: "var(--ledger-muted)",
+                        marginBottom: 10,
+                      }}
+                    >
+                      Month-over-month spending &mdash; {year}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      {monthlyExpenseTotals.map((m) => (
+                        <DrillBar
+                          key={m.ym}
+                          id={m.ym}
+                          label={m.label}
+                          total={m.total}
+                          maxTotal={maxMonthlyTotal}
+                          color="#3C6E91"
+                          active={
+                            periodMode === "month" &&
+                            month === m.ym &&
+                            !periodDrillDay
+                          }
+                          onClick={() => drillToMonth(m.ym)}
+                          tooltip={monthlyDrillTooltips[m.ym]}
+                          fmtMoney={fmtMoney}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {!globalSearchActive &&
+                periodMode === "month" &&
+                !periodDrillDay &&
+                weeklyExpenseTotals.length > 0 && (
+                  <div style={{ marginBottom: 16 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        color: "var(--ledger-muted)",
+                        marginBottom: 10,
+                      }}
+                    >
+                      Weekly spending &mdash; {monthNameOnly(month)}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      {weeklyExpenseTotals.map((w) => (
+                        <DrillBar
+                          key={w.startStr}
+                          id={w.startStr}
+                          label={w.label}
+                          total={w.total}
+                          maxTotal={maxWeeklyTotal}
+                          color="#3C6E91"
+                          active={
+                            periodMode === "week" &&
+                            weekRange.startStr === w.startStr &&
+                            !periodDrillDay
+                          }
+                          onClick={() => drillToWeek(w.startStr)}
+                          labelWidth={118}
+                          tooltip={weeklyDrillTooltips[w.startStr]}
+                          fmtMoney={fmtMoney}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {!globalSearchActive &&
+                periodMode === "week" &&
+                !periodDrillDay &&
+                dailyExpenseTotals.length > 0 && (
+                  <div style={{ marginBottom: 16 }}>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        color: "var(--ledger-muted)",
+                        marginBottom: 10,
+                      }}
+                    >
+                      Daily spending &mdash; {weekLabel(weekRange)}
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      {dailyExpenseTotals.map((d) => (
+                        <DrillBar
+                          key={d.date}
+                          id={d.date}
+                          label={d.label}
+                          total={d.total}
+                          maxTotal={maxDailyTotal}
+                          color="#3C6E91"
+                          active={periodDrillDay === d.date}
+                          onClick={() => drillToDay(d.date)}
+                          labelWidth={96}
+                          tooltip={dailyDrillTooltips[d.date]}
+                          fmtMoney={fmtMoney}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {catTotals.length > 0 && !globalSearchActive && (
+                <div style={{ marginBottom: 16 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: "var(--ledger-muted)",
+                      marginBottom: 10,
+                    }}
+                  >
+                    Spending by category
+                    {periodMode === "year" && (
+                      <span
+                        style={{
+                          fontWeight: 400,
+                          textTransform: "none",
+                          letterSpacing: 0,
+                          marginLeft: 8,
+                          color: "var(--ledger-text-tertiary)",
+                        }}
+                      >
+                        avg/mo across active months
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {catTotals.map((c) => (
+                      <DrillBar
+                        key={c.id}
+                        id={c.id}
+                        label={c.label}
+                        total={c.total}
+                        maxTotal={maxCatTotal}
+                        color={c.color}
+                        active={filterCat === c.id && filterType === "expense"}
+                        onClick={() => drillToCategory(c.id, "expense")}
+                        labelWidth={118}
+                        secondaryAmount={
+                          periodMode === "year"
+                            ? yearCategoryAverages?.expense?.[c.id]
+                            : undefined
+                        }
+                        tooltip={{
+                          title: c.label,
+                          total: c.total,
+                          categories: [],
+                        }}
+                        fmtMoney={fmtMoney}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            </CollapsiblePanel>
+          )}
+
+        {(investmentTotals.length > 0 || investmentEntries.length > 0) &&
+          (filterType === "all" || filterType === "investment") && (
+            <>
+              {cumulativeInvestmentChart && (
+                <CollapsiblePanel
+                  title="Cumulative investments"
+                  meta={`${fmtMoney(cumulativeInvestmentChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
+                  open={showCumulativeInvestmentChart}
+                  onToggle={() => setShowCumulativeInvestmentChart((v) => !v)}
+                >
+                  <CumulativeCategoryChart
+                    chartData={cumulativeInvestmentChart.render}
+                    subtitle={cumulativeInvestmentSubtitle}
+                    emptyMessage="No investment data to chart for this period."
+                    ariaLabel="Cumulative investments by category"
+                  />
+                </CollapsiblePanel>
+              )}
+            <CollapsiblePanel
+              title="Investment details"
+              meta={`${fmtMoney(periodInvestmentTotal)} · ${investmentEntries.length} entr${investmentEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
+              open={showInvestmentDetails}
+              onToggle={() => setShowInvestmentDetails((v) => !v)}
+            >
+              {investmentTotals.length > 0 && !globalSearchActive && (
+                <div style={{ marginBottom: 16 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: "var(--ledger-muted)",
+                      marginBottom: 10,
+                    }}
+                  >
+                    Investments by type
+                    {periodMode === "year" && (
+                      <span
+                        style={{
+                          fontWeight: 400,
+                          textTransform: "none",
+                          letterSpacing: 0,
+                          marginLeft: 8,
+                          color: "var(--ledger-text-tertiary)",
+                        }}
+                      >
+                        avg/mo across active months
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {investmentTotals.map((c) => (
+                      <DrillBar
+                        key={c.id}
+                        id={c.id}
+                        label={c.label}
+                        total={c.total}
+                        maxTotal={maxInvestmentTotal}
+                        color={c.color}
+                        active={filterCat === c.id && filterType === "investment"}
+                        onClick={() => drillToCategory(c.id, "investment")}
+                        labelWidth={118}
+                        secondaryAmount={
+                          periodMode === "year"
+                            ? yearCategoryAverages?.investment?.[c.id]
+                            : undefined
+                        }
+                        tooltip={{
+                          title: c.label,
+                          total: c.total,
+                          categories: [],
+                        }}
+                        fmtMoney={fmtMoney}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            </CollapsiblePanel>
+            </>
+          )}
+
+        {incomeEntries.length > 0 &&
+          (filterType === "all" || filterType === "income") && (
+            <>
+              {cumulativeIncomeChart && (
+                <CollapsiblePanel
+                  title="Cumulative income"
+                  meta={`${fmtMoney(cumulativeIncomeChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
+                  open={showCumulativeIncomeChart}
+                  onToggle={() => setShowCumulativeIncomeChart((v) => !v)}
+                >
+                  <CumulativeCategoryChart
+                    chartData={cumulativeIncomeChart.render}
+                    subtitle={cumulativeIncomeSubtitle}
+                    emptyMessage="No income data to chart for this period."
+                    ariaLabel="Cumulative income by category"
+                  />
+                </CollapsiblePanel>
+              )}
+            <CollapsiblePanel
+              title="Income details"
+              meta={`${fmtMoney(periodIncomeTotal)} · ${incomeEntries.length} entr${incomeEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
+              open={showIncomeDetails}
+              onToggle={() => setShowIncomeDetails((v) => !v)}
+            >
+              {incomeTotals.length > 0 && !globalSearchActive && (
+                <div style={{ marginBottom: 16 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      color: "var(--ledger-muted)",
+                      marginBottom: 10,
+                    }}
+                  >
+                    Income by category
+                    {periodMode === "year" && (
+                      <span
+                        style={{
+                          fontWeight: 400,
+                          textTransform: "none",
+                          letterSpacing: 0,
+                          marginLeft: 8,
+                          color: "var(--ledger-text-tertiary)",
+                        }}
+                      >
+                        avg/mo across active months
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {incomeTotals.map((c) => (
+                      <DrillBar
+                        key={c.id}
+                        id={c.id}
+                        label={c.label}
+                        total={c.total}
+                        maxTotal={maxIncomeTotal}
+                        color={c.color}
+                        active={filterCat === c.id && filterType === "income"}
+                        onClick={() => drillToCategory(c.id, "income")}
+                        labelWidth={118}
+                        secondaryAmount={
+                          periodMode === "year"
+                            ? yearCategoryAverages?.income?.[c.id]
+                            : undefined
+                        }
+                        tooltip={{
+                          title: c.label,
+                          total: c.total,
+                          categories: [],
+                        }}
+                        fmtMoney={fmtMoney}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CollapsiblePanel>
+            </>
+          )}
+
         {periodMode === "month" && (
           <MonthlyAllocationPanel
+            readOnly
+            onGoToPlan={() => setActiveTab("plan")}
             overview={monthlyAllocationOverview}
             monthLabel={monthLabel(month)}
             drillGroups={allocationDrillData?.drillGroups}
@@ -4705,23 +5126,6 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             fmtDateFull={fmtDateFull}
             catInfoFor={catInfoFor}
             onCategoryClick={drillToCategory}
-            budgetSetup={{
-              suggestedIncome: suggestedBudgetIncome,
-              monthIncome: monthIncomeForBudget,
-              detectedEmi: detectedHomeLoanEmi,
-              savedEmi: budgetSettings.housingEmiAmount,
-              customIncome: budgetCustomIncome,
-              onCustomIncomeChange: setBudgetCustomIncome,
-              emiInput: budgetEmiInput,
-              onEmiInputChange: setBudgetEmiInput,
-              onSetBudgets: setupMonthlyBudgets,
-              fmtMoney,
-              budgetMethod: budgetSettings.budgetMethod,
-              onBudgetMethodChange: (v) => handleBudgetSettingsChange({ budgetMethod: v }),
-              allocationModelId: budgetSettings.allocationModelId,
-              onAllocationModelChange: (v) =>
-                handleBudgetSettingsChange({ allocationModelId: v }),
-            }}
           />
         )}
 
@@ -4740,20 +5144,16 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           </CollapsiblePanel>
         )}
 
-          </>
-        )}
+        </LedgerTabPanel>
 
         {statementPasteOpen && (
-          <div
-            className="ledger-modal-backdrop"
-            onClick={() => setStatementPasteOpen(false)}
+          <LedgerModal
+            onClose={() => setStatementPasteOpen(false)}
+            style={{ maxWidth: 560 }}
+            labelledBy="statement-paste-title"
           >
-            <div
-              className="ledger-modal"
-              style={{ maxWidth: 560 }}
-              onClick={(e) => e.stopPropagation()}
-            >
               <div
+                id="statement-paste-title"
                 style={{
                   fontFamily: "'Fraunces', serif",
                   fontSize: 18,
@@ -4801,21 +5201,17 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   Cancel
                 </button>
               </div>
-            </div>
-          </div>
+        </LedgerModal>
         )}
 
         {statementImport && (
-          <div
-            className="ledger-modal-backdrop"
-            onClick={() => setStatementImport(null)}
+          <LedgerModal
+            onClose={() => setStatementImport(null)}
+            style={{ maxWidth: 520 }}
+            labelledBy="statement-import-title"
           >
-            <div
-              className="ledger-modal"
-              style={{ maxWidth: 520 }}
-              onClick={(e) => e.stopPropagation()}
-            >
               <div
+                id="statement-import-title"
                 style={{
                   fontFamily: "'Fraunces', serif",
                   fontSize: 18,
@@ -4946,24 +5342,24 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   Cancel
                 </button>
               </div>
-            </div>
-          </div>
+        </LedgerModal>
         )}
 
         {importPreview && importPreviewStats && (
-          <div className="ledger-modal-backdrop">
-            <div
-              className="ledger-modal"
-              style={{
-                maxWidth: 980,
-                width: "95vw",
-                maxHeight: "90vh",
-                display: "flex",
-                flexDirection: "column",
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <LedgerModal
+            onClose={() => setImportPreview(null)}
+            closeOnBackdrop={false}
+            style={{
+              maxWidth: 980,
+              width: "95vw",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+            }}
+            labelledBy="import-preview-title"
+          >
               <div
+                id="import-preview-title"
                 style={{
                   fontFamily: "'Fraunces', serif",
                   fontSize: 18,
@@ -5365,18 +5761,18 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   Cancel
                 </button>
               </div>
-            </div>
-          </div>
+        </LedgerModal>
         )}
 
         {importConfirm && (
-          <div className="ledger-modal-backdrop">
-            <div
-              className="ledger-modal"
-              style={{ maxWidth: 520 }}
-              onClick={(e) => e.stopPropagation()}
-            >
+          <LedgerModal
+            onClose={finishImportConfirm}
+            closeOnBackdrop={false}
+            style={{ maxWidth: 520 }}
+            labelledBy="import-confirm-title"
+          >
               <div
+                id="import-confirm-title"
                 style={{
                   fontFamily: "'Fraunces', serif",
                   fontSize: 18,
@@ -5517,390 +5913,10 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   Done
                 </button>
               </div>
-            </div>
-          </div>
+        </LedgerModal>
         )}
 
-        {activeTab === "overview" && !globalSearchActive && (
-          <>
-
-        {cumulativeExpenseChart &&
-          (filterType === "all" || filterType === "expense") && (
-            <CollapsiblePanel
-              title="Cumulative spending"
-              meta={`${fmtMoney(cumulativeExpenseChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
-              open={showCumulativeChart}
-              onToggle={() => setShowCumulativeChart((v) => !v)}
-            >
-              <CumulativeCategoryChart
-                chartData={cumulativeExpenseChart.render}
-                subtitle={cumulativeExpenseSubtitle}
-                emptyMessage="No expense data to chart for this period."
-                ariaLabel="Cumulative spending by category"
-              />
-            </CollapsiblePanel>
-          )}
-
-        {(catTotals.length > 0 ||
-          expenseEntries.length > 0 ||
-          (!globalSearchActive &&
-            ((periodMode === "year" && monthlyExpenseTotals.length > 0) ||
-              (periodMode === "month" && weeklyExpenseTotals.length > 0) ||
-              (periodMode === "week" && dailyExpenseTotals.length > 0)))) &&
-          (filterType === "all" || filterType === "expense") && (
-            <CollapsiblePanel
-              title="Spending breakdown"
-              meta={`${fmtMoney(periodExpenseTotal)} · ${expenseEntries.length} entr${expenseEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
-              open={showExpenseDetails}
-              onToggle={() => setShowExpenseDetails((v) => !v)}
-            >
-              {!globalSearchActive &&
-                periodMode === "year" &&
-                monthlyExpenseTotals.length > 0 && (
-                  <div style={{ marginBottom: 16 }}>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                        color: "var(--ledger-muted)",
-                        marginBottom: 10,
-                      }}
-                    >
-                      Month-over-month spending &mdash; {year}
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                      {monthlyExpenseTotals.map((m) => (
-                        <DrillBar
-                          key={m.ym}
-                          id={m.ym}
-                          label={m.label}
-                          total={m.total}
-                          maxTotal={maxMonthlyTotal}
-                          color="#3C6E91"
-                          active={
-                            periodMode === "month" &&
-                            month === m.ym &&
-                            !periodDrillDay
-                          }
-                          onClick={() => drillToMonth(m.ym)}
-                          tooltip={monthlyDrillTooltips[m.ym]}
-                          fmtMoney={fmtMoney}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              {!globalSearchActive &&
-                periodMode === "month" &&
-                !periodDrillDay &&
-                weeklyExpenseTotals.length > 0 && (
-                  <div style={{ marginBottom: 16 }}>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                        color: "var(--ledger-muted)",
-                        marginBottom: 10,
-                      }}
-                    >
-                      Weekly spending &mdash; {monthNameOnly(month)}
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                      {weeklyExpenseTotals.map((w) => (
-                        <DrillBar
-                          key={w.startStr}
-                          id={w.startStr}
-                          label={w.label}
-                          total={w.total}
-                          maxTotal={maxWeeklyTotal}
-                          color="#3C6E91"
-                          active={
-                            periodMode === "week" &&
-                            weekRange.startStr === w.startStr &&
-                            !periodDrillDay
-                          }
-                          onClick={() => drillToWeek(w.startStr)}
-                          labelWidth={118}
-                          tooltip={weeklyDrillTooltips[w.startStr]}
-                          fmtMoney={fmtMoney}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              {!globalSearchActive &&
-                periodMode === "week" &&
-                !periodDrillDay &&
-                dailyExpenseTotals.length > 0 && (
-                  <div style={{ marginBottom: 16 }}>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        letterSpacing: "0.1em",
-                        textTransform: "uppercase",
-                        color: "var(--ledger-muted)",
-                        marginBottom: 10,
-                      }}
-                    >
-                      Daily spending &mdash; {weekLabel(weekRange)}
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                      {dailyExpenseTotals.map((d) => (
-                        <DrillBar
-                          key={d.date}
-                          id={d.date}
-                          label={d.label}
-                          total={d.total}
-                          maxTotal={maxDailyTotal}
-                          color="#3C6E91"
-                          active={periodDrillDay === d.date}
-                          onClick={() => drillToDay(d.date)}
-                          labelWidth={96}
-                          tooltip={dailyDrillTooltips[d.date]}
-                          fmtMoney={fmtMoney}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              {catTotals.length > 0 && !globalSearchActive && (
-                <div style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      color: "var(--ledger-muted)",
-                      marginBottom: 10,
-                    }}
-                  >
-                    Spending by category
-                    {periodMode === "year" && (
-                      <span
-                        style={{
-                          fontWeight: 400,
-                          textTransform: "none",
-                          letterSpacing: 0,
-                          marginLeft: 8,
-                          color: "var(--ledger-text-tertiary)",
-                        }}
-                      >
-                        avg/mo across active months
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {catTotals.map((c) => (
-                      <DrillBar
-                        key={c.id}
-                        id={c.id}
-                        label={c.label}
-                        total={c.total}
-                        maxTotal={maxCatTotal}
-                        color={c.color}
-                        active={filterCat === c.id && filterType === "expense"}
-                        onClick={() => drillToCategory(c.id, "expense")}
-                        labelWidth={118}
-                        secondaryAmount={
-                          periodMode === "year"
-                            ? yearCategoryAverages?.expense?.[c.id]
-                            : undefined
-                        }
-                        tooltip={{
-                          title: c.label,
-                          total: c.total,
-                          categories: [],
-                        }}
-                        fmtMoney={fmtMoney}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </CollapsiblePanel>
-          )}
-
-        {(investmentTotals.length > 0 || investmentEntries.length > 0) &&
-          (filterType === "all" || filterType === "investment") && (
-            <>
-              {cumulativeInvestmentChart && (
-                <CollapsiblePanel
-                  title="Cumulative investments"
-                  meta={`${fmtMoney(cumulativeInvestmentChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
-                  open={showCumulativeInvestmentChart}
-                  onToggle={() => setShowCumulativeInvestmentChart((v) => !v)}
-                >
-                  <CumulativeCategoryChart
-                    chartData={cumulativeInvestmentChart.render}
-                    subtitle={cumulativeInvestmentSubtitle}
-                    emptyMessage="No investment data to chart for this period."
-                    ariaLabel="Cumulative investments by category"
-                  />
-                </CollapsiblePanel>
-              )}
-            <CollapsiblePanel
-              title="Investment details"
-              meta={`${fmtMoney(periodInvestmentTotal)} · ${investmentEntries.length} entr${investmentEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
-              open={showInvestmentDetails}
-              onToggle={() => setShowInvestmentDetails((v) => !v)}
-            >
-              {investmentTotals.length > 0 && !globalSearchActive && (
-                <div style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      color: "var(--ledger-muted)",
-                      marginBottom: 10,
-                    }}
-                  >
-                    Investments by type
-                    {periodMode === "year" && (
-                      <span
-                        style={{
-                          fontWeight: 400,
-                          textTransform: "none",
-                          letterSpacing: 0,
-                          marginLeft: 8,
-                          color: "var(--ledger-text-tertiary)",
-                        }}
-                      >
-                        avg/mo across active months
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {investmentTotals.map((c) => (
-                      <DrillBar
-                        key={c.id}
-                        id={c.id}
-                        label={c.label}
-                        total={c.total}
-                        maxTotal={maxInvestmentTotal}
-                        color={c.color}
-                        active={filterCat === c.id && filterType === "investment"}
-                        onClick={() => drillToCategory(c.id, "investment")}
-                        labelWidth={118}
-                        secondaryAmount={
-                          periodMode === "year"
-                            ? yearCategoryAverages?.investment?.[c.id]
-                            : undefined
-                        }
-                        tooltip={{
-                          title: c.label,
-                          total: c.total,
-                          categories: [],
-                        }}
-                        fmtMoney={fmtMoney}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </CollapsiblePanel>
-            </>
-          )}
-
-        {incomeEntries.length > 0 &&
-          (filterType === "all" || filterType === "income") && (
-            <>
-              {cumulativeIncomeChart && (
-                <CollapsiblePanel
-                  title="Cumulative income"
-                  meta={`${fmtMoney(cumulativeIncomeChart.stackedTotals.at(-1) || 0)} total · ${periodLabel}`}
-                  open={showCumulativeIncomeChart}
-                  onToggle={() => setShowCumulativeIncomeChart((v) => !v)}
-                >
-                  <CumulativeCategoryChart
-                    chartData={cumulativeIncomeChart.render}
-                    subtitle={cumulativeIncomeSubtitle}
-                    emptyMessage="No income data to chart for this period."
-                    ariaLabel="Cumulative income by category"
-                  />
-                </CollapsiblePanel>
-              )}
-            <CollapsiblePanel
-              title="Income details"
-              meta={`${fmtMoney(periodIncomeTotal)} · ${incomeEntries.length} entr${incomeEntries.length === 1 ? "y" : "ies"} · ${periodLabel}`}
-              open={showIncomeDetails}
-              onToggle={() => setShowIncomeDetails((v) => !v)}
-            >
-              {incomeTotals.length > 0 && !globalSearchActive && (
-                <div style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      color: "var(--ledger-muted)",
-                      marginBottom: 10,
-                    }}
-                  >
-                    Income by category
-                    {periodMode === "year" && (
-                      <span
-                        style={{
-                          fontWeight: 400,
-                          textTransform: "none",
-                          letterSpacing: 0,
-                          marginLeft: 8,
-                          color: "var(--ledger-text-tertiary)",
-                        }}
-                      >
-                        avg/mo across active months
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    {incomeTotals.map((c) => (
-                      <DrillBar
-                        key={c.id}
-                        id={c.id}
-                        label={c.label}
-                        total={c.total}
-                        maxTotal={maxIncomeTotal}
-                        color={c.color}
-                        active={filterCat === c.id && filterType === "income"}
-                        onClick={() => drillToCategory(c.id, "income")}
-                        labelWidth={118}
-                        secondaryAmount={
-                          periodMode === "year"
-                            ? yearCategoryAverages?.income?.[c.id]
-                            : undefined
-                        }
-                        tooltip={{
-                          title: c.label,
-                          total: c.total,
-                          categories: [],
-                        }}
-                        fmtMoney={fmtMoney}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CollapsiblePanel>
-            </>
-          )}
-
-          </>
-        )}
-
-        {activeTab === "family" && !globalSearchActive && (
+        <LedgerTabPanel tabId="family" activeTab={activeTab} when={!globalSearchActive}>
           <div
             style={{
               background: "var(--ledger-surface)",
@@ -5931,10 +5947,9 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
               onBulkImportRegistry={bulkImportFamilyFinanceRegistry}
             />
           </div>
-        )}
+        </LedgerTabPanel>
 
-        {activeTab === "settings" && !globalSearchActive && (
-          <>
+        <LedgerTabPanel tabId="settings" activeTab={activeTab} when={!globalSearchActive}>
         {cloudSync && (
           <CollapsiblePanel
             title="Google Drive backup"
@@ -6187,8 +6202,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           <ReleaseNotesPanel />
         </CollapsiblePanel>
 
-          </>
-        )}
+        </LedgerTabPanel>
 
         {loadError && (
           <div

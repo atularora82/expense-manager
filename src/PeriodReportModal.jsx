@@ -1,4 +1,5 @@
 import React from "react";
+import LedgerModal from "./LedgerModal.jsx";
 import { formatReportPct } from "./periodReport.js";
 
 function fmtMoney(n) {
@@ -17,14 +18,15 @@ export default function PeriodReportModal({ report, onClose, onPrint }) {
   if (!report) return null;
 
   return (
-    <div className="ledger-modal-backdrop" onClick={onClose}>
-      <div
-        className="ledger-modal period-report-modal"
-        style={{ maxWidth: 640, width: "95vw", maxHeight: "90vh", overflow: "auto" }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <LedgerModal
+      onClose={onClose}
+      className="period-report-modal"
+      style={{ maxWidth: 640, width: "95vw", maxHeight: "90vh", overflow: "auto" }}
+      labelledBy="period-report-title"
+    >
         <div className="period-report-print">
           <div
+            id="period-report-title"
             style={{
               fontFamily: "'Fraunces', serif",
               fontSize: 22,
@@ -146,8 +148,7 @@ export default function PeriodReportModal({ report, onClose, onPrint }) {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </LedgerModal>
   );
 }
 

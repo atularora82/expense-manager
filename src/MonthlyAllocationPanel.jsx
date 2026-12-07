@@ -163,6 +163,45 @@ function statusLabel(row) {
   return "On track";
 }
 
+function PlanBudgetLink({ onGoToPlan }) {
+  if (!onGoToPlan) return null;
+  return (
+    <div
+      style={{
+        borderTop: "1px dashed var(--ledger-border-light)",
+        paddingTop: 12,
+        marginTop: 14,
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 10,
+        alignItems: "center",
+        justifyContent: "space-between",
+      }}
+    >
+      <span
+        style={{ fontSize: 12.5, color: "var(--ledger-muted)", lineHeight: 1.45, flex: 1, minWidth: 200 }}
+      >
+        Income rules, category limits, and Needs/Wants buckets are edited on the{" "}
+        <strong style={{ color: "var(--ledger-text)" }}>Plan</strong> tab.
+      </span>
+      <button
+        type="button"
+        className="ledger-btn ledger-btn-ghost"
+        style={{
+          textTransform: "none",
+          letterSpacing: "normal",
+          fontWeight: 600,
+          padding: "9px 14px",
+          flexShrink: 0,
+        }}
+        onClick={onGoToPlan}
+      >
+        Open Plan
+      </button>
+    </div>
+  );
+}
+
 function BucketDrillDown({
   bucketId,
   entries,
@@ -343,6 +382,8 @@ export default function MonthlyAllocationPanel({
   catInfoFor,
   onCategoryClick,
   budgetSetup,
+  readOnly = false,
+  onGoToPlan,
 }) {
   const [expandedBucket, setExpandedBucket] = useState(null);
 
@@ -366,7 +407,20 @@ export default function MonthlyAllocationPanel({
           marginBottom: 10,
         }}
       >
-        50/30/20 overview &mdash; {monthLabel}
+        {readOnly ? "50/30/20 progress" : "50/30/20 overview"} &mdash; {monthLabel}
+        {readOnly && (
+          <span
+            style={{
+              marginLeft: 10,
+              fontWeight: 500,
+              letterSpacing: "0.06em",
+              textTransform: "none",
+              color: "var(--ledger-text-tertiary)",
+            }}
+          >
+            View only
+          </span>
+        )}
       </div>
 
       <div
@@ -382,8 +436,12 @@ export default function MonthlyAllocationPanel({
             <div style={{ fontSize: 12.5, color: "var(--ledger-muted)", lineHeight: 1.45, marginBottom: 14 }}>
               {overview.suggestion}
             </div>
-            {budgetSetup && (
-              <BudgetSetupForm {...budgetSetup} monthLabel={monthLabel} compact />
+            {readOnly ? (
+              <PlanBudgetLink onGoToPlan={onGoToPlan} />
+            ) : (
+              budgetSetup && (
+                <BudgetSetupForm {...budgetSetup} monthLabel={monthLabel} compact />
+              )
             )}
           </>
         ) : (
@@ -498,13 +556,17 @@ export default function MonthlyAllocationPanel({
                 fontSize: 12.5,
                 color: "var(--ledger-text-secondary)",
                 lineHeight: 1.5,
-                marginBottom: budgetSetup ? 14 : 0,
+                marginBottom: !readOnly && budgetSetup ? 14 : 0,
               }}
             >
               <strong style={{ color: "var(--ledger-text)" }}>Suggestion: </strong>
               {overview.suggestion}
             </div>
-            {budgetSetup && <BudgetSetupForm {...budgetSetup} monthLabel={monthLabel} />}
+            {readOnly ? (
+              <PlanBudgetLink onGoToPlan={onGoToPlan} />
+            ) : (
+              budgetSetup && <BudgetSetupForm {...budgetSetup} monthLabel={monthLabel} />
+            )}
           </>
         )}
       </div>

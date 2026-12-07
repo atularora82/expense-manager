@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import LedgerModal from "./LedgerModal.jsx";
 import {
   initialSplitLines,
   linesFromSplitSiblings,
@@ -76,13 +77,13 @@ export default function SplitTransactionModal({
   }
 
   return (
-    <div className="ledger-modal-backdrop" onClick={onClose}>
-      <div
-        className="ledger-modal"
-        style={{ maxWidth: 560 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <LedgerModal
+      onClose={onClose}
+      style={{ maxWidth: 560 }}
+      labelledBy="split-transaction-title"
+    >
         <div
+          id="split-transaction-title"
           style={{
             fontFamily: "'Fraunces', serif",
             fontSize: 18,
@@ -271,7 +272,6 @@ export default function SplitTransactionModal({
             Apply split
           </button>
         </div>
-      </div>
-    </div>
+    </LedgerModal>
   );
 }
