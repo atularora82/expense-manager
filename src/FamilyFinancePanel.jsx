@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FINANCE_RECORD_BUCKETS,
-  FINANCE_RECORD_TYPES,
   HOUSEHOLD_VIEW_ID,
   financeRecordTypeMap,
   groupRecordsByBucket,
@@ -12,6 +11,8 @@ import {
   summarizeFamilyFinance,
 } from "./familyFinance.js";
 import FamilyFinanceBulkImport from "./FamilyFinanceBulkImport.jsx";
+import FamilyAssetsPrintModal from "./FamilyAssetsPrintModal.jsx";
+import FamilyAddHoldingModal from "./FamilyAddHoldingModal.jsx";
 
 const MASKED_MONEY = "••••••";
 
@@ -433,19 +434,10 @@ export default function FamilyFinancePanel({
   const [viewMemberId, setViewMemberId] = useState(null);
 
   const [showManageMembers, setShowManageMembers] = useState(false);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddHoldingModal, setShowAddHoldingModal] = useState(false);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showValues, setShowValues] = useState(false);
-
-  const [formMemberId, setFormMemberId] = useState("");
-
-  const [type, setType] = useState("bank");
-  const [title, setTitle] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [value, setValue] = useState("");
-  const [identifier, setIdentifier] = useState("");
-  const [maturityDate, setMaturityDate] = useState("");
-  const [notes, setNotes] = useState("");
+  const [showPrintReport, setShowPrintReport] = useState(false);
 
   useEffect(() => {
     if (registry.members.length === 0) {
@@ -469,12 +461,7 @@ export default function FamilyFinancePanel({
       setShowManageMembers(true);
       return;
     }
-    if (activeMemberId) {
-      setFormMemberId(activeMemberId);
-    } else if (!registry.members.some((m) => m.id === formMemberId)) {
-      setFormMemberId(registry.members[0].id);
-    }
-  }, [registry.members, activeMemberId, formMemberId]);
+  }, [registry.members]);
 
   const householdSummary = useMemo(
     () => summarizeFamilyFinance(registry, {}),
@@ -506,35 +493,13 @@ export default function FamilyFinancePanel({
     return listMaturingRecords(pool);
   }, [registry.records, activeMemberId]);
 
-  const addTargetMemberId = formMemberId || activeMemberId || registry.members[0]?.id || "";
+  const defaultMemberForAdd =
+    activeMemberId || registry.members[0]?.id || "";
 
   function handleAddMember(e) {
     e.preventDefault();
     const ok = onAddMember(memberName);
     if (ok) setMemberName("");
-  }
-
-  function handleAddRecord(e) {
-    e.preventDefault();
-    const ok = onAddRecord({
-      memberId: addTargetMemberId,
-      type,
-      title,
-      institution,
-      value,
-      identifier,
-      maturityDate: maturityDate || null,
-      notes,
-    });
-    if (ok) {
-      setTitle("");
-      setInstitution("");
-      setValue("");
-      setIdentifier("");
-      setMaturityDate("");
-      setNotes("");
-      setShowAddForm(false);
-    }
   }
 
   const viewLabel = isHouseholdView
@@ -581,21 +546,36 @@ export default function FamilyFinancePanel({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          className="ledger-btn ledger-btn-ghost"
-          style={{
-            textTransform: "none",
-            letterSpacing: "normal",
-            fontWeight: 600,
-            padding: "9px 14px",
-            flexShrink: 0,
-          }}
-          onClick={() => setShowValues((v) => !v)}
-          aria-pressed={showValues}
-        >
-          {showValues ? "Hide values" : "Show values"}
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
+          <button
+            type="button"
+            className="ledger-btn ledger-btn-ghost"
+            style={{
+              textTransform: "none",
+              letterSpacing: "normal",
+              fontWeight: 600,
+              padding: "9px 14px",
+            }}
+            onClick={() => setShowPrintReport(true)}
+            disabled={registry.records.length === 0}
+          >
+            Print summary
+          </button>
+          <button
+            type="button"
+            className="ledger-btn ledger-btn-ghost"
+            style={{
+              textTransform: "none",
+              letterSpacing: "normal",
+              fontWeight: 600,
+              padding: "9px 14px",
+            }}
+            onClick={() => setShowValues((v) => !v)}
+            aria-pressed={showValues}
+          >
+            {showValues ? "Hide values" : "Show values"}
+          </button>
+        </div>
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
@@ -672,9 +652,9 @@ export default function FamilyFinancePanel({
               padding: "8px 12px",
               marginLeft: 4,
             }}
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() => setShowAddHoldingModal(true)}
           >
-            {showAddForm ? "Close add form" : "+ Add holding"}
+            + Add holding
           </button>
         )}
       </div>
@@ -732,139 +712,6 @@ export default function FamilyFinancePanel({
               showValues={showValues}
             />
           )}
-        </div>
-      )}
-
-      {showAddForm && registry.members.length > 0 && (
-        <div
-          style={{
-            border: "1px solid var(--ledger-border)",
-            borderRadius: 8,
-            padding: "14px 16px 16px",
-            marginBottom: 20,
-            background: "var(--ledger-surface)",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: "'Fraunces', serif",
-              fontSize: 15,
-              fontWeight: 600,
-              color: "var(--ledger-text)",
-              marginBottom: 12,
-            }}
-          >
-            Add holding
-          </div>
-          <form onSubmit={handleAddRecord}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "140px 1fr 1fr 120px",
-                gap: 8,
-                alignItems: "end",
-              }}
-              className="family-finance-form-grid"
-            >
-              {registry.members.length > 1 && (
-                <div>
-                  <label style={labelStyle}>Member</label>
-                  <select
-                    className="ledger-select"
-                    value={addTargetMemberId}
-                    onChange={(e) => setFormMemberId(e.target.value)}
-                  >
-                    {registry.members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div>
-                <label style={labelStyle}>Type</label>
-                <select
-                  className="ledger-select"
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  <optgroup label="Assets">
-                    {FINANCE_RECORD_TYPES.filter((t) => t.side === "asset").map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Liabilities">
-                    {FINANCE_RECORD_TYPES.filter((t) => t.side === "liability").map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Name / description</label>
-                <input
-                  className="ledger-input"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="HDFC Savings, LIC Jeevan…"
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Current value</label>
-                <input
-                  className="ledger-input"
-                  type="number"
-                  step="1"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Bank / provider</label>
-                <input
-                  className="ledger-input"
-                  value={institution}
-                  onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="Optional"
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Account / policy ref</label>
-                <input
-                  className="ledger-input"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Last 4 digits, folio…"
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Maturity (assets)</label>
-                <input
-                  className="ledger-input"
-                  type="date"
-                  value={maturityDate}
-                  onChange={(e) => setMaturityDate(e.target.value)}
-                />
-              </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <label style={labelStyle}>Notes</label>
-                <input
-                  className="ledger-input"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional"
-                />
-              </div>
-            </div>
-            <button type="submit" className="ledger-btn" style={{ marginTop: 12, padding: "10px 16px" }}>
-              Save record
-            </button>
-          </form>
         </div>
       )}
 
@@ -969,6 +816,24 @@ export default function FamilyFinancePanel({
           </div>
         )}
       </div>
+
+      {showAddHoldingModal && (
+        <FamilyAddHoldingModal
+          open
+          members={registry.members}
+          defaultMemberId={defaultMemberForAdd}
+          onAddRecord={onAddRecord}
+          onClose={() => setShowAddHoldingModal(false)}
+        />
+      )}
+
+      {showPrintReport && (
+        <FamilyAssetsPrintModal
+          registry={registry}
+          onClose={() => setShowPrintReport(false)}
+          onPrint={() => window.print()}
+        />
+      )}
     </div>
   );
 }

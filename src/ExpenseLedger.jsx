@@ -3209,14 +3209,16 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         @media print {
           body * { visibility: hidden; }
           .period-report-print, .period-report-print * { visibility: visible; }
-          .period-report-print {
+          .family-assets-print, .family-assets-print * { visibility: visible; }
+          .period-report-print,
+          .family-assets-print {
             position: absolute;
             left: 0;
             top: 0;
             width: 100%;
             padding: 24px;
           }
-          .period-report-actions { display: none !important; }
+          .period-report-actions, .family-assets-report-actions { display: none !important; }
           .ledger-modal-backdrop { position: static; background: none; }
           .ledger-modal { box-shadow: none; border: none; max-height: none; }
         }

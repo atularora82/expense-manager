@@ -4,6 +4,22 @@ All notable changes to Expense Book are documented here. The format is based on 
 
 Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The current version lives in `package.json` and must match the first entry in `src/releases.js` (run `npm run verify:release` before shipping).
 
+## [1.3.0] - 2026-12-09
+
+### Added
+
+- Family assets: holdings maturing within 14 days, printable household summary by member and type, hide/show values, add holding modal
+- Ledger UX: sticky tab navigation, Overview analytics defaults and section order, read-only allocation on Overview with editing on Plan
+- Responsive mobile transaction rows; tab and modal accessibility (keyboard navigation, focus trap, Escape to close)
+
+## [1.2.0] - 2026-11-20
+
+### Added
+
+- Family assets tab: per-member registry for banks, FDs, investments, insurance, property, and loans
+- Household asset, liability, and net worth summaries with snapshot values
+- Family finance data in backup, restore, and cloud sync
+
 ## [1.1.0] - 2025-11-03
 
 ### Added

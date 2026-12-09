@@ -3,6 +3,18 @@
  */
 export const RELEASE_HISTORY = [
   {
+    version: "1.3.0",
+    date: "2026-12-09",
+    summary: "Layout, accessibility, and family registry tools",
+    changes: [
+      "Main navigation tabs separated from the period toolbar; Overview section order and defaults improved",
+      "Read-only 50/30/20 progress on Overview; category limit editing consolidated on Plan",
+      "Responsive transaction rows on small screens; accessible tabs and modal focus handling",
+      "Family assets: maturing-soon alert (14 days), print summary by member and type, value privacy toggle",
+      "Add holding opens in a modal form",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-11-20",
     summary: "Family asset & liability registry",
