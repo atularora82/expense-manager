@@ -6,6 +6,8 @@ import {
   financeRecordTypeMap,
   groupRecordsByBucket,
   memberLabel,
+  MATURITY_ALERT_DAYS,
+  listMaturingRecords,
   summarizeBucketRecords,
   summarizeFamilyFinance,
 } from "./familyFinance.js";
@@ -63,6 +65,97 @@ function SummaryCard({ label, amount, tone, showValues }) {
       >
         {displayMoney(amount, showValues)}
       </div>
+    </div>
+  );
+}
+
+function formatMaturityLabel(isoDate) {
+  const d = new Date(isoDate + "T00:00:00");
+  return d.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function daysUntilLabel(days) {
+  if (days === 0) return "Matures today";
+  if (days === 1) return "Matures tomorrow";
+  return `Matures in ${days} days`;
+}
+
+function MaturingSoonAlert({ items, registry, showMemberNames, showValues }) {
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      style={{
+        marginBottom: 16,
+        border: "1px solid #E4C88A",
+        borderRadius: 8,
+        background: "#FBF6EA",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          padding: "10px 14px",
+          borderBottom: "1px dashed #E4C88A",
+          fontSize: 11,
+          fontWeight: 600,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          color: "#8B5E34",
+        }}
+      >
+        Maturing in the next {MATURITY_ALERT_DAYS} days
+      </div>
+      <ul style={{ listStyle: "none", margin: 0, padding: "6px 0" }}>
+        {items.map(({ record, maturityDate, daysUntil }) => {
+          const typeInfo = financeRecordTypeMap[record.type] || financeRecordTypeMap.bank;
+          return (
+            <li
+              key={record.id}
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 8,
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                padding: "10px 14px",
+                borderTop: "1px dashed #EDE4CE",
+              }}
+            >
+              <div style={{ flex: 1, minWidth: 160 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ledger-text)" }}>
+                  {record.title}
+                </div>
+                <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 2 }}>
+                  {typeInfo.label}
+                  {showMemberNames && memberLabel(registry, record.memberId) && (
+                    <span> · {memberLabel(registry, record.memberId)}</span>
+                  )}
+                  {record.institution && <span> · {record.institution}</span>}
+                </div>
+                <div style={{ fontSize: 12, color: "#8B5E34", marginTop: 4, fontWeight: 500 }}>
+                  {daysUntilLabel(daysUntil)} · {formatMaturityLabel(maturityDate)}
+                </div>
+              </div>
+              <div
+                style={{
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#2F6B4F",
+                  flexShrink: 0,
+                }}
+              >
+                {displayMoney(Math.abs(record.value), showValues)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -406,6 +499,13 @@ export default function FamilyFinancePanel({
     }));
   }, [registry]);
 
+  const maturingSoon = useMemo(() => {
+    const pool = activeMemberId
+      ? registry.records.filter((r) => r.memberId === activeMemberId)
+      : registry.records;
+    return listMaturingRecords(pool);
+  }, [registry.records, activeMemberId]);
+
   const addTargetMemberId = formMemberId || activeMemberId || registry.members[0]?.id || "";
 
   function handleAddMember(e) {
@@ -518,6 +618,14 @@ export default function FamilyFinancePanel({
           showValues={showValues}
         />
       </div>
+
+      <MaturingSoonAlert
+        items={maturingSoon}
+        registry={registry}
+        showMemberNames={isHouseholdView || !activeMemberId}
+        showValues={showValues}
+      />
+
       <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginBottom: 16 }}>
         Viewing: <strong style={{ color: "var(--ledger-text)" }}>{viewLabel}</strong>
         {!isHouseholdView && summary.recordCount > 0 && (

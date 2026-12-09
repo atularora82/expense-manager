@@ -198,3 +198,56 @@ export function summarizeBucketRecords(records) {
   }
   return { assets, liabilities, net: assets - liabilities, count: records.length };
 }
+
+export const MATURITY_ALERT_DAYS = 14;
+
+function localISODate(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function addCalendarDays(isoDate, days) {
+  const d = new Date(isoDate + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return localISODate(d);
+}
+
+function daysFromToday(isoDate, todayISO) {
+  const start = new Date(todayISO + "T00:00:00").getTime();
+  const end = new Date(isoDate + "T00:00:00").getTime();
+  return Math.round((end - start) / (1000 * 60 * 60 * 24));
+}
+
+/** Holdings that commonly use maturity dates (investments + FD/RD). */
+export function isMaturityTrackedInvestment(type) {
+  if (type === "fixed_deposit") return true;
+  return recordBucketId(type) === "investments";
+}
+
+/**
+ * Asset records with maturity on or after today and within `withinDays` (inclusive).
+ * Sorted by maturity date ascending.
+ */
+export function listMaturingRecords(
+  records,
+  { withinDays = MATURITY_ALERT_DAYS, todayISO = null } = {}
+) {
+  const today = todayISO || localISODate();
+  const lastDay = addCalendarDays(today, withinDays);
+
+  return records
+    .filter((r) => {
+      if (!r.maturityDate) return false;
+      if (!isMaturityTrackedInvestment(r.type)) return false;
+      const md = String(r.maturityDate).slice(0, 10);
+      return md >= today && md <= lastDay;
+    })
+    .map((r) => ({
+      record: r,
+      maturityDate: String(r.maturityDate).slice(0, 10),
+      daysUntil: daysFromToday(String(r.maturityDate).slice(0, 10), today),
+    }))
+    .sort((a, b) => a.maturityDate.localeCompare(b.maturityDate));
+}
