@@ -95,6 +95,7 @@ import {
   createFamilyMember,
   createFinancialRecord,
   emptyFamilyFinanceRegistry,
+  financialRecordFieldsFromForm,
   normalizeFamilyFinanceRegistry,
 } from "./familyFinance.js";
 import FamilyFinancePanel from "./FamilyFinancePanel.jsx";
@@ -2297,15 +2298,12 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
   function updateFamilyFinanceRecord(id, patch) {
     setFamilyFinance((prev) => ({
       ...prev,
-      records: prev.records.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              ...patch,
-              updatedAt: new Date().toISOString(),
-            }
-          : r
-      ),
+      records: prev.records.map((r) => {
+        if (r.id !== id) return r;
+        const merged = { ...r, ...patch, updatedAt: new Date().toISOString() };
+        const normalized = financialRecordFieldsFromForm(merged);
+        return normalized ? { ...r, ...normalized, updatedAt: merged.updatedAt } : r;
+      }),
     }));
   }
 

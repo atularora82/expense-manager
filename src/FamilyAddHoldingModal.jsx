@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FINANCE_RECORD_TYPES } from "./familyFinance.js";
+import { FINANCE_RECORD_TYPES, financialRecordFieldsFromForm } from "./familyFinance.js";
 import LedgerModal from "./LedgerModal.jsx";
 
 const labelStyle = {
@@ -20,26 +20,49 @@ const emptyForm = {
   value: "",
   identifier: "",
   maturityDate: "",
+  asOfDate: "",
   notes: "",
 };
+
+function formFromRecord(record) {
+  return {
+    formMemberId: record.memberId,
+    type: record.type,
+    title: record.title,
+    institution: record.institution || "",
+    value: String(record.value),
+    identifier: record.identifier || "",
+    maturityDate: record.maturityDate || "",
+    asOfDate: record.asOfDate || "",
+    notes: record.notes || "",
+  };
+}
 
 export default function FamilyAddHoldingModal({
   open,
   onClose,
   members,
   defaultMemberId,
+  editRecord = null,
   onAddRecord,
+  onUpdateRecord,
 }) {
   const [form, setForm] = useState(emptyForm);
+  const isEdit = Boolean(editRecord);
 
   useEffect(() => {
     if (!open) return;
+    if (editRecord) {
+      setForm(formFromRecord(editRecord));
+      return;
+    }
     const memberId = defaultMemberId || members[0]?.id || "";
     setForm({
       ...emptyForm,
       formMemberId: memberId,
+      asOfDate: new Date().toISOString().slice(0, 10),
     });
-  }, [open, defaultMemberId, members]);
+  }, [open, defaultMemberId, members, editRecord]);
 
   if (!open) return null;
 
@@ -49,7 +72,7 @@ export default function FamilyAddHoldingModal({
 
   function handleSubmit(e) {
     e.preventDefault();
-    const ok = onAddRecord({
+    const fields = financialRecordFieldsFromForm({
       memberId: form.formMemberId,
       type: form.type,
       title: form.title,
@@ -57,8 +80,18 @@ export default function FamilyAddHoldingModal({
       value: form.value,
       identifier: form.identifier,
       maturityDate: form.maturityDate || null,
+      asOfDate: form.asOfDate || null,
       notes: form.notes,
     });
+    if (!fields) return;
+
+    if (isEdit) {
+      onUpdateRecord(editRecord.id, fields);
+      onClose();
+      return;
+    }
+
+    const ok = onAddRecord(fields);
     if (ok) onClose();
   }
 
@@ -66,10 +99,10 @@ export default function FamilyAddHoldingModal({
     <LedgerModal
       onClose={onClose}
       style={{ maxWidth: 640, width: "95vw" }}
-      labelledBy="add-holding-title"
+      labelledBy="holding-modal-title"
     >
       <div
-        id="add-holding-title"
+        id="holding-modal-title"
         style={{
           fontFamily: "'Fraunces', serif",
           fontSize: 18,
@@ -77,10 +110,12 @@ export default function FamilyAddHoldingModal({
           marginBottom: 8,
         }}
       >
-        Add holding
+        {isEdit ? "Edit holding" : "Add holding"}
       </div>
       <p style={{ fontSize: 13, color: "var(--ledger-muted)", marginBottom: 16, lineHeight: 1.45 }}>
-        Add an asset or liability snapshot for a household member.
+        {isEdit
+          ? "Update details or move this snapshot to another member."
+          : "Add an asset or liability snapshot for a household member."}
       </p>
       <form onSubmit={handleSubmit}>
         <div
@@ -92,7 +127,7 @@ export default function FamilyAddHoldingModal({
           }}
           className="family-finance-form-grid"
         >
-          {members.length > 1 && (
+          {members.length > 0 && (
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={labelStyle}>Member</label>
               <select
@@ -153,6 +188,15 @@ export default function FamilyAddHoldingModal({
             />
           </div>
           <div>
+            <label style={labelStyle}>As of date</label>
+            <input
+              className="ledger-input"
+              type="date"
+              value={form.asOfDate}
+              onChange={(e) => updateField("asOfDate", e.target.value)}
+            />
+          </div>
+          <div>
             <label style={labelStyle}>Bank / provider</label>
             <input
               className="ledger-input"
@@ -191,7 +235,7 @@ export default function FamilyAddHoldingModal({
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <button type="submit" className="ledger-btn" style={{ padding: "10px 16px" }}>
-            Save record
+            {isEdit ? "Save changes" : "Save record"}
           </button>
           <button
             type="button"

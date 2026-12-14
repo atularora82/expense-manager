@@ -38,7 +38,7 @@ export function createFamilyMember(name) {
   };
 }
 
-export function createFinancialRecord({
+export function financialRecordFieldsFromForm({
   memberId,
   type = "bank",
   title,
@@ -50,14 +50,12 @@ export function createFinancialRecord({
   asOfDate = null,
 }) {
   const member = String(memberId || "").trim();
-  const recordType = VALID_TYPE_IDS.has(type) ? type : "bank";
+  const recordType = VALID_TYPE_IDS.has(type) ? type : null;
   const trimmedTitle = String(title || "").trim();
   const amount = Number(value);
-  if (!member || !trimmedTitle || !Number.isFinite(amount)) return null;
+  if (!member || !trimmedTitle || !recordType || !Number.isFinite(amount)) return null;
 
-  const now = new Date().toISOString();
   return {
-    id: uid(),
     memberId: member,
     type: recordType,
     title: trimmedTitle,
@@ -66,7 +64,18 @@ export function createFinancialRecord({
     identifier: String(identifier || "").trim(),
     notes: String(notes || "").trim(),
     maturityDate: maturityDate || null,
-    asOfDate: asOfDate || now.slice(0, 10),
+    asOfDate: asOfDate || new Date().toISOString().slice(0, 10),
+  };
+}
+
+export function createFinancialRecord(fields) {
+  const normalized = financialRecordFieldsFromForm(fields);
+  if (!normalized) return null;
+
+  const now = new Date().toISOString();
+  return {
+    id: uid(),
+    ...normalized,
     createdAt: now,
     updatedAt: now,
   };

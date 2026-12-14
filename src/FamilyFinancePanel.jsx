@@ -199,6 +199,7 @@ function RecordRow({
   registry,
   onUpdateRecord,
   onRemoveRecord,
+  onEditRecord,
   showTopBorder = true,
   showValues,
 }) {
@@ -313,6 +314,19 @@ function RecordRow({
           />
           <button
             type="button"
+            onClick={() => onEditRecord(record)}
+            style={{
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "#3C6E91",
+              fontSize: 11,
+            }}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
             onClick={() => onRemoveRecord(record.id)}
             style={{
               background: "none",
@@ -339,6 +353,7 @@ function BucketSection({
   onToggle,
   onUpdateRecord,
   onRemoveRecord,
+  onEditRecord,
   showValues,
 }) {
   const stats = summarizeBucketRecords(records);
@@ -376,6 +391,7 @@ function BucketSection({
                 registry={registry}
                 onUpdateRecord={onUpdateRecord}
                 onRemoveRecord={onRemoveRecord}
+                onEditRecord={onEditRecord}
                 showTopBorder={i > 0}
                 showValues={showValues}
               />
@@ -394,6 +410,7 @@ function MemberHoldingsView({
   showMemberInRows,
   onUpdateRecord,
   onRemoveRecord,
+  onEditRecord,
   showValues,
 }) {
   const grouped = useMemo(() => groupRecordsByBucket(records), [records]);
@@ -414,6 +431,7 @@ function MemberHoldingsView({
           onToggle={() => setOpenBuckets((prev) => ({ ...prev, [bucket.id]: !prev[bucket.id] }))}
           onUpdateRecord={onUpdateRecord}
           onRemoveRecord={onRemoveRecord}
+          onEditRecord={onEditRecord}
           showValues={showValues}
         />
       ))}
@@ -435,6 +453,7 @@ export default function FamilyFinancePanel({
 
   const [showManageMembers, setShowManageMembers] = useState(false);
   const [showAddHoldingModal, setShowAddHoldingModal] = useState(false);
+  const [editRecord, setEditRecord] = useState(null);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showValues, setShowValues] = useState(false);
   const [showPrintReport, setShowPrintReport] = useState(false);
@@ -685,6 +704,7 @@ export default function FamilyFinancePanel({
                 records={records}
                 onUpdateRecord={onUpdateRecord}
                 onRemoveRecord={onRemoveRecord}
+                onEditRecord={setEditRecord}
                 showValues={showValues}
               />
             );
@@ -709,6 +729,7 @@ export default function FamilyFinancePanel({
               showMemberInRows={false}
               onUpdateRecord={onUpdateRecord}
               onRemoveRecord={onRemoveRecord}
+              onEditRecord={setEditRecord}
               showValues={showValues}
             />
           )}
@@ -817,13 +838,18 @@ export default function FamilyFinancePanel({
         )}
       </div>
 
-      {showAddHoldingModal && (
+      {(showAddHoldingModal || editRecord) && (
         <FamilyAddHoldingModal
           open
           members={registry.members}
           defaultMemberId={defaultMemberForAdd}
+          editRecord={editRecord}
           onAddRecord={onAddRecord}
-          onClose={() => setShowAddHoldingModal(false)}
+          onUpdateRecord={onUpdateRecord}
+          onClose={() => {
+            setShowAddHoldingModal(false);
+            setEditRecord(null);
+          }}
         />
       )}
 
@@ -845,6 +871,7 @@ function HouseholdMemberBlock({
   records,
   onUpdateRecord,
   onRemoveRecord,
+  onEditRecord,
   showValues,
 }) {
   const [open, setOpen] = useState(true);
@@ -868,6 +895,7 @@ function HouseholdMemberBlock({
             showMemberInRows={false}
             onUpdateRecord={onUpdateRecord}
             onRemoveRecord={onRemoveRecord}
+            onEditRecord={onEditRecord}
             showValues={showValues}
           />
         </div>
