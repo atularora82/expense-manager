@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  FINANCE_RECORD_BUCKETS,
   HOUSEHOLD_VIEW_ID,
   financeRecordTypeMap,
-  groupRecordsByBucket,
   memberLabel,
   MATURITY_ALERT_DAYS,
   listMaturingRecords,
-  summarizeBucketRecords,
   summarizeFamilyFinance,
 } from "./familyFinance.js";
 import FamilyFinanceBulkImport from "./FamilyFinanceBulkImport.jsx";
 import FamilyAssetsPrintModal from "./FamilyAssetsPrintModal.jsx";
 import FamilyAddHoldingModal from "./FamilyAddHoldingModal.jsx";
+import FamilyAssetsGroupedView from "./FamilyAssetsGroupedView.jsx";
 
 const MASKED_MONEY = "••••••";
 
@@ -42,15 +40,17 @@ const labelStyle = {
   marginBottom: 5,
 };
 
-function SummaryCard({ label, amount, tone, showValues }) {
+function SummaryCard({ label, amount, tone, showValues, className = "" }) {
   return (
     <div
+      className={className}
       style={{
-        flex: "1 1 140px",
         border: "1px solid var(--ledger-border)",
         borderRadius: 6,
         padding: "12px 14px",
         background: "var(--ledger-surface)",
+        height: "100%",
+        boxSizing: "border-box",
       }}
     >
       <div style={{ fontSize: 11, fontWeight: 600, color: "var(--ledger-muted)", marginBottom: 6 }}>
@@ -193,249 +193,23 @@ function CollapseHeader({ title, meta, open, onToggle }) {
   );
 }
 
-function RecordRow({
-  record,
-  showMember,
-  registry,
-  onUpdateRecord,
-  onRemoveRecord,
-  onEditRecord,
-  showTopBorder = true,
-  showValues,
-}) {
-  const typeInfo = financeRecordTypeMap[record.type] || financeRecordTypeMap.bank;
-  const isLiability = typeInfo.side === "liability";
-  const [showDetail, setShowDetail] = useState(false);
-
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: 10,
-        padding: "8px 0",
-        borderTop: showTopBorder ? "1px dashed var(--ledger-border-light)" : "none",
-      }}
-    >
-      <span
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: "50%",
-          background: typeInfo.color,
-          flexShrink: 0,
-          marginTop: 5,
-        }}
-      />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "baseline" }}>
-          <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ledger-text)" }}>
-            {record.title}
-          </span>
-          <span style={{ fontSize: 11.5, color: "var(--ledger-muted)" }}>{typeInfo.label}</span>
-        </div>
-        <div style={{ fontSize: 11.5, color: "var(--ledger-muted)", marginTop: 2, lineHeight: 1.45 }}>
-          {showMember && memberLabel(registry, record.memberId) && (
-            <span>{memberLabel(registry, record.memberId)} · </span>
-          )}
-          {record.institution && <span>{record.institution}</span>}
-          {record.asOfDate && (
-            <span>
-              {record.institution ? " · " : ""}
-              As of {record.asOfDate}
-            </span>
-          )}
-          {(record.identifier || record.maturityDate || record.notes) && (
-            <button
-              type="button"
-              onClick={() => setShowDetail((v) => !v)}
-              style={{
-                marginLeft: 6,
-                background: "none",
-                border: "none",
-                padding: 0,
-                cursor: "pointer",
-                color: "#3C6E91",
-                fontSize: 11.5,
-              }}
-            >
-              {showDetail ? "Less" : "More"}
-            </button>
-          )}
-        </div>
-        {showDetail && (
-          <div style={{ fontSize: 11.5, color: "var(--ledger-text-tertiary)", marginTop: 4 }}>
-            {record.identifier && <div>Ref: {record.identifier}</div>}
-            {record.maturityDate && <div>Matures: {record.maturityDate}</div>}
-            {record.notes && <div>{record.notes}</div>}
-          </div>
-        )}
-      </div>
-      <div style={{ textAlign: "right", flexShrink: 0 }}>
-        <div
-          style={{
-            fontFamily: "'IBM Plex Mono', monospace",
-            fontSize: 13,
-            fontWeight: 600,
-            color: isLiability ? "#A93B3B" : "#2F6B4F",
-          }}
-        >
-          {showValues && isLiability ? "-" : ""}
-          {displayMoney(Math.abs(record.value), showValues)}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            justifyContent: "flex-end",
-            marginTop: 6,
-            alignItems: "center",
-          }}
-        >
-          <input
-            className="ledger-input"
-            type="number"
-            step="1"
-            placeholder="Update"
-            title="Press Enter to save"
-            style={{ width: 72, padding: "4px 6px", fontSize: 11 }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const val = parseFloat(e.target.value);
-                if (!isNaN(val)) {
-                  onUpdateRecord(record.id, {
-                    value: val,
-                    asOfDate: new Date().toISOString().slice(0, 10),
-                  });
-                  e.target.value = "";
-                }
-              }
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => onEditRecord(record)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "#3C6E91",
-              fontSize: 11,
-            }}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => onRemoveRecord(record.id)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "#A93B3B",
-              fontSize: 11,
-            }}
-          >
-            Remove
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BucketSection({
-  bucket,
-  records,
-  showMember,
-  registry,
-  open,
-  onToggle,
-  onUpdateRecord,
-  onRemoveRecord,
-  onEditRecord,
-  showValues,
-}) {
-  const stats = summarizeBucketRecords(records);
-  const isLoans = bucket.id === "loans_credit";
-  const headerTotal = isLoans ? stats.liabilities : stats.assets;
-
-  const meta =
-    stats.count === 0
-      ? "No records"
-      : `${stats.count} · ${isLoans ? "Owed" : "Total"} ${displayMoney(headerTotal, showValues)}`;
-
-  return (
-    <div style={{ marginBottom: 10 }}>
-      <CollapseHeader title={bucket.label} meta={meta} open={open} onToggle={onToggle} />
-      {open && (
-        <div
-          style={{
-            border: "1px solid var(--ledger-border)",
-            borderTop: "none",
-            borderRadius: "0 0 6px 6px",
-            padding: "4px 12px 10px",
-            background: "var(--ledger-surface)",
-          }}
-        >
-          {records.length === 0 ? (
-            <div style={{ fontSize: 12.5, color: "var(--ledger-muted)", padding: "8px 0" }}>
-              Nothing in this group yet.
-            </div>
-          ) : (
-            records.map((record, i) => (
-              <RecordRow
-                key={record.id}
-                record={record}
-                showMember={showMember}
-                registry={registry}
-                onUpdateRecord={onUpdateRecord}
-                onRemoveRecord={onRemoveRecord}
-                onEditRecord={onEditRecord}
-                showTopBorder={i > 0}
-                showValues={showValues}
-              />
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function MemberHoldingsView({
-  memberId,
   registry,
   records,
-  showMemberInRows,
-  onUpdateRecord,
+  showMemberColumn,
   onRemoveRecord,
   onEditRecord,
   showValues,
 }) {
-  const grouped = useMemo(() => groupRecordsByBucket(records), [records]);
-  const [openBuckets, setOpenBuckets] = useState(() =>
-    Object.fromEntries(FINANCE_RECORD_BUCKETS.map((b) => [b.id, true]))
-  );
-
   return (
-    <div>
-      {FINANCE_RECORD_BUCKETS.map((bucket) => (
-        <BucketSection
-          key={`${memberId}-${bucket.id}`}
-          bucket={bucket}
-          records={grouped[bucket.id]}
-          showMember={showMemberInRows}
-          registry={registry}
-          open={openBuckets[bucket.id]}
-          onToggle={() => setOpenBuckets((prev) => ({ ...prev, [bucket.id]: !prev[bucket.id] }))}
-          onUpdateRecord={onUpdateRecord}
-          onRemoveRecord={onRemoveRecord}
-          onEditRecord={onEditRecord}
-          showValues={showValues}
-        />
-      ))}
-    </div>
+    <FamilyAssetsGroupedView
+      registry={registry}
+      records={records}
+      showMemberColumn={showMemberColumn}
+      showValues={showValues}
+      onEditRecord={onEditRecord}
+      onRemoveRecord={onRemoveRecord}
+    />
   );
 }
 
@@ -497,14 +271,6 @@ export default function FamilyFinancePanel({
     return registry.records.filter((r) => r.memberId === activeMemberId);
   }, [registry.records, activeMemberId]);
 
-  const householdByMember = useMemo(() => {
-    return registry.members.map((member) => ({
-      member,
-      records: registry.records.filter((r) => r.memberId === member.id),
-      summary: summarizeFamilyFinance(registry, { memberId: member.id }),
-    }));
-  }, [registry]);
-
   const maturingSoon = useMemo(() => {
     const pool = activeMemberId
       ? registry.records.filter((r) => r.memberId === activeMemberId)
@@ -528,90 +294,90 @@ export default function FamilyFinancePanel({
   return (
     <div>
       <div style={{ fontSize: 13.5, color: "var(--ledger-muted)", lineHeight: 1.55, marginBottom: 18 }}>
-        Pick a family member to see grouped holdings. Use <strong>Household</strong> for a rolled-up
-        view. Amounts are snapshots — update when you reconcile.
+        Holdings are grouped by asset type (bank, FD, MF, loans, etc.), each with its own
+        table. Pick a member or <strong>Household</strong>. Use the filter row on the first grid
+        to filter all sections.
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 12,
-          padding: "12px 14px",
-          border: "1px solid var(--ledger-border)",
-          borderRadius: 8,
-          background: "var(--ledger-bg)",
-        }}
-      >
-        <div>
-          <div style={{ ...labelStyle, marginBottom: 4 }}>Grand total (household)</div>
-          <div
-            style={{
-              fontFamily: "'IBM Plex Mono', monospace",
-              fontSize: 20,
-              fontWeight: 600,
-              color: householdSummary.netWorth >= 0 ? "#3C6E91" : "#A93B3B",
-            }}
-          >
-            {displayMoney(householdSummary.netWorth, showValues)}
-          </div>
-          {showValues && householdSummary.recordCount > 0 && (
-            <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 4 }}>
-              Assets {fmtMoney(householdSummary.assets)} · Liabilities{" "}
-              {fmtMoney(householdSummary.liabilities)}
+      <div className="family-assets-summary-grid">
+        <div
+          style={{
+            border: "1px solid var(--ledger-border)",
+            borderRadius: 6,
+            padding: "12px 14px",
+            background: "var(--ledger-bg)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: 10,
+            minHeight: "100%",
+            boxSizing: "border-box",
+          }}
+        >
+          <div>
+            <div style={{ ...labelStyle, marginBottom: 4 }}>Grand total (household)</div>
+            <div
+              style={{
+                fontFamily: "'IBM Plex Mono', monospace",
+                fontSize: 20,
+                fontWeight: 600,
+                color: householdSummary.netWorth >= 0 ? "#3C6E91" : "#A93B3B",
+              }}
+            >
+              {displayMoney(householdSummary.netWorth, showValues)}
             </div>
-          )}
+            {showValues && householdSummary.recordCount > 0 && (
+              <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 4 }}>
+                Assets {fmtMoney(householdSummary.assets)} · Liabilities{" "}
+                {fmtMoney(householdSummary.liabilities)}
+              </div>
+            )}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button
+              type="button"
+              className="ledger-btn ledger-btn-ghost"
+              style={{
+                textTransform: "none",
+                letterSpacing: "normal",
+                fontWeight: 600,
+                padding: "9px 14px",
+              }}
+              onClick={() => setShowPrintReport(true)}
+              disabled={registry.records.length === 0}
+            >
+              Print summary
+            </button>
+            <button
+              type="button"
+              className="ledger-btn ledger-btn-ghost"
+              style={{
+                textTransform: "none",
+                letterSpacing: "normal",
+                fontWeight: 600,
+                padding: "9px 14px",
+              }}
+              onClick={() => setShowValues((v) => !v)}
+              aria-pressed={showValues}
+            >
+              {showValues ? "Hide values" : "Show values"}
+            </button>
+          </div>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flexShrink: 0 }}>
-          <button
-            type="button"
-            className="ledger-btn ledger-btn-ghost"
-            style={{
-              textTransform: "none",
-              letterSpacing: "normal",
-              fontWeight: 600,
-              padding: "9px 14px",
-            }}
-            onClick={() => setShowPrintReport(true)}
-            disabled={registry.records.length === 0}
-          >
-            Print summary
-          </button>
-          <button
-            type="button"
-            className="ledger-btn ledger-btn-ghost"
-            style={{
-              textTransform: "none",
-              letterSpacing: "normal",
-              fontWeight: 600,
-              padding: "9px 14px",
-            }}
-            onClick={() => setShowValues((v) => !v)}
-            aria-pressed={showValues}
-          >
-            {showValues ? "Hide values" : "Show values"}
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
         <SummaryCard
-          label="Total assets"
+          label={isHouseholdView ? "Household assets" : `${viewLabel} assets`}
           amount={summary.assets}
           tone="#2F6B4F"
           showValues={showValues}
         />
         <SummaryCard
-          label="Total liabilities"
+          label={isHouseholdView ? "Household liabilities" : `${viewLabel} liabilities`}
           amount={summary.liabilities}
           tone="#A93B3B"
           showValues={showValues}
         />
         <SummaryCard
-          label="Net worth"
+          label={isHouseholdView ? "Household net worth" : `${viewLabel} net worth`}
           amount={summary.netWorth}
           tone={summary.netWorth >= 0 ? "#3C6E91" : "#A93B3B"}
           showValues={showValues}
@@ -693,26 +459,19 @@ export default function FamilyFinancePanel({
         </div>
       ) : isHouseholdView ? (
         <div style={{ marginBottom: 20 }}>
-          {householdByMember.map(({ member, records, summary: memberSummary }) => {
-            if (records.length === 0) return null;
-            return (
-              <HouseholdMemberBlock
-                key={member.id}
-                member={member}
-                memberSummary={memberSummary}
-                registry={registry}
-                records={records}
-                onUpdateRecord={onUpdateRecord}
-                onRemoveRecord={onRemoveRecord}
-                onEditRecord={setEditRecord}
-                showValues={showValues}
-              />
-            );
-          })}
-          {registry.records.length === 0 && (
+          {registry.records.length === 0 ? (
             <div style={{ fontSize: 13, color: "var(--ledger-muted)" }}>
               No holdings yet. Choose a member and use <strong>Add holding</strong>.
             </div>
+          ) : (
+            <MemberHoldingsView
+              registry={registry}
+              records={registry.records}
+              showMemberColumn
+              onRemoveRecord={onRemoveRecord}
+              onEditRecord={setEditRecord}
+              showValues={showValues}
+            />
           )}
         </div>
       ) : (
@@ -723,11 +482,9 @@ export default function FamilyFinancePanel({
             </div>
           ) : (
             <MemberHoldingsView
-              memberId={activeMemberId}
               registry={registry}
               records={activeMemberRecords}
-              showMemberInRows={false}
-              onUpdateRecord={onUpdateRecord}
+              showMemberColumn={false}
               onRemoveRecord={onRemoveRecord}
               onEditRecord={setEditRecord}
               showValues={showValues}
@@ -859,46 +616,6 @@ export default function FamilyFinancePanel({
           onClose={() => setShowPrintReport(false)}
           onPrint={() => window.print()}
         />
-      )}
-    </div>
-  );
-}
-
-function HouseholdMemberBlock({
-  member,
-  memberSummary,
-  registry,
-  records,
-  onUpdateRecord,
-  onRemoveRecord,
-  onEditRecord,
-  showValues,
-}) {
-  const [open, setOpen] = useState(true);
-
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <CollapseHeader
-        title={member.name}
-        meta={`Net ${displayMoney(memberSummary.netWorth, showValues)} · ${memberSummary.recordCount} record${
-          memberSummary.recordCount === 1 ? "" : "s"
-        }`}
-        open={open}
-        onToggle={() => setOpen((v) => !v)}
-      />
-      {open && (
-        <div style={{ padding: "10px 0 4px" }}>
-          <MemberHoldingsView
-            memberId={member.id}
-            registry={registry}
-            records={records}
-            showMemberInRows={false}
-            onUpdateRecord={onUpdateRecord}
-            onRemoveRecord={onRemoveRecord}
-            onEditRecord={onEditRecord}
-            showValues={showValues}
-          />
-        </div>
       )}
     </div>
   );

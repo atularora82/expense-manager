@@ -3,6 +3,16 @@
  */
 export const RELEASE_HISTORY = [
   {
+    version: "1.4.0",
+    date: "2026-12-16",
+    summary: "Family assets tables, import, and mobile layout",
+    changes: [
+      "Family assets: grouped statement-style tables per holding type with sort, bank/provider column, and column filters",
+      "Bulk CSV/Excel import with preview; edit full holding details; dedupe respects account or identifier",
+      "Mobile-friendly card layout on small screens; full-width ledger layout across all tabs",
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-09",
     summary: "Layout, accessibility, and family registry tools",

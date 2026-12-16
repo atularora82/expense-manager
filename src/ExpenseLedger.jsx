@@ -2846,6 +2846,268 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         .import-preview-table tr.row-excluded td { opacity: 0.45; }
         .import-preview-table tr.row-duplicate td { background: var(--ledger-row-dup); }
         .import-preview-table tr.row-invalid td { background: var(--ledger-row-invalid); }
+        .ledger-page {
+          max-width: none;
+          width: 100%;
+          margin: 0;
+          padding: 16px 12px 48px;
+          box-sizing: border-box;
+        }
+        .family-assets-page {
+          width: 100%;
+          background: var(--ledger-surface);
+          border: 1px solid var(--ledger-border);
+          border-radius: 0;
+          border-left: none;
+          border-right: none;
+          padding: 14px 16px 18px;
+          margin-bottom: 20px;
+          box-sizing: border-box;
+        }
+        .family-assets-summary-grid {
+          display: grid;
+          grid-template-columns: minmax(200px, 1.4fr) repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+          align-items: stretch;
+        }
+        @media (max-width: 960px) {
+          .family-assets-summary-grid {
+            grid-template-columns: 1fr 1fr;
+          }
+          .family-assets-summary-grid > :first-child {
+            grid-column: 1 / -1;
+          }
+        }
+        @media (max-width: 560px) {
+          .family-assets-summary-grid { grid-template-columns: 1fr; }
+        }
+        .family-assets-grouped {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        .family-assets-type-grid {
+          margin-bottom: 22px;
+        }
+        .family-assets-type-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+          padding: 10px 14px;
+          background: var(--ledger-fill);
+          border: 1px solid var(--ledger-border);
+          border-radius: 6px 6px 0 0;
+        }
+        .family-assets-table-wrap {
+          overflow-x: auto;
+          border: 1px solid var(--ledger-border);
+          border-radius: 6px;
+          background: var(--ledger-surface);
+          width: 100%;
+        }
+        .family-assets-table-wrap--embedded {
+          border-radius: 0 0 6px 6px;
+          border-top: none;
+        }
+        .family-assets-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12.5px;
+          table-layout: fixed;
+        }
+        .family-assets-table { font-size: 13px; }
+        .family-assets-th-filter {
+          background: var(--ledger-surface);
+          padding: 6px 8px;
+          border-bottom: 1px solid var(--ledger-border);
+          vertical-align: middle;
+        }
+        .family-assets-filter-input {
+          width: 100%;
+          min-width: 0;
+          padding: 5px 7px;
+          font-size: 11.5px;
+        }
+        .family-assets-filter-row .family-assets-th-filter {
+          font-weight: 400;
+        }
+        .family-assets-th {
+          background: var(--ledger-fill);
+          font-weight: 700;
+          font-size: 12px;
+          color: var(--ledger-text);
+          padding: 10px 12px;
+          border-bottom: 1px solid var(--ledger-border);
+          white-space: nowrap;
+        }
+        .family-assets-th-actions { width: 1%; }
+        .family-assets-sort-btn {
+          background: none;
+          border: none;
+          padding: 0;
+          font: inherit;
+          font-weight: 700;
+          color: inherit;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .family-assets-sort-arrow { font-size: 9px; color: var(--ledger-muted); }
+        .family-assets-td {
+          padding: 9px 12px;
+          border-bottom: 1px solid var(--ledger-border-light);
+          color: var(--ledger-text);
+          vertical-align: middle;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .family-assets-td-title { word-break: break-word; white-space: normal; }
+        .family-assets-table tbody tr:nth-child(even) td { background: var(--ledger-bg); }
+        .family-assets-table tbody tr:nth-child(odd) td { background: var(--ledger-surface); }
+        .family-assets-table tbody tr:hover td { background: var(--ledger-btn-ghost-hover); }
+        .family-assets-name { color: #9E4F4F; font-weight: 600; }
+        .family-assets-td-mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+        .family-assets-td-num {
+          text-align: right;
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+        .family-assets-td-actions { white-space: nowrap; text-align: right; }
+        .family-assets-action {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #3C6E91;
+          font-size: 11.5px;
+          padding: 0 0 0 10px;
+        }
+        .family-assets-action-remove { color: #A93B3B; }
+        .family-assets-mobile-toolbar {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 12px;
+          align-items: stretch;
+        }
+        .family-assets-mobile-sort { flex: 1; min-width: 0; font-size: 13px; }
+        .family-assets-mobile-filter-btn {
+          text-transform: none !important;
+          letter-spacing: normal !important;
+          font-weight: 600 !important;
+          flex-shrink: 0;
+          padding: 10px 12px !important;
+        }
+        .family-assets-mobile-filters {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 12px 14px;
+          margin-bottom: 14px;
+          border: 1px solid var(--ledger-border);
+          border-radius: 6px;
+          background: var(--ledger-bg);
+        }
+        .family-assets-mobile-filter-label {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          font-size: 11px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--ledger-muted);
+        }
+        .family-assets-mobile-count {
+          font-size: 12px;
+          color: var(--ledger-muted);
+          margin: 0 0 12px;
+        }
+        .family-assets-mobile-cards {
+          padding: 10px 10px 12px;
+          border: 1px solid var(--ledger-border);
+          border-top: none;
+          border-radius: 0 0 6px 6px;
+          background: var(--ledger-surface);
+        }
+        .family-assets-type-grid--mobile { margin-bottom: 18px; }
+        .family-assets-type-grid--mobile .family-assets-type-header {
+          border-radius: 6px 6px 0 0;
+        }
+        .family-assets-mobile-card {
+          border: 1px solid var(--ledger-border-light);
+          border-radius: 6px;
+          padding: 12px 14px;
+          margin-bottom: 10px;
+          background: var(--ledger-bg);
+        }
+        .family-assets-mobile-card:last-child { margin-bottom: 0; }
+        .family-assets-mobile-card-head {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          align-items: flex-start;
+          margin-bottom: 10px;
+        }
+        .family-assets-mobile-card-title {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--ledger-text);
+          line-height: 1.35;
+          flex: 1;
+          min-width: 0;
+        }
+        .family-assets-mobile-card-balance {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 13px;
+          font-weight: 600;
+          color: #2F6B4F;
+          flex-shrink: 0;
+          text-align: right;
+        }
+        .family-assets-mobile-dl {
+          display: grid;
+          grid-template-columns: minmax(88px, 38%) 1fr;
+          gap: 6px 10px;
+          margin: 0;
+          font-size: 12.5px;
+        }
+        .family-assets-mobile-dl dt {
+          margin: 0;
+          color: var(--ledger-muted);
+          font-weight: 500;
+        }
+        .family-assets-mobile-dl dd {
+          margin: 0;
+          color: var(--ledger-text);
+          word-break: break-word;
+        }
+        .family-assets-mobile-mono {
+          font-family: 'IBM Plex Mono', monospace;
+          font-size: 11.5px;
+        }
+        .family-assets-mobile-notes {
+          font-size: 11.5px;
+          color: var(--ledger-text-tertiary);
+          margin: 10px 0 0;
+          line-height: 1.4;
+        }
+        .family-assets-mobile-card-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 14px;
+          margin-top: 12px;
+          padding-top: 10px;
+          border-top: 1px dashed var(--ledger-border-light);
+        }
+        @media (max-width: 720px) {
+          .ledger-page { padding: 12px 10px 36px; }
+          .family-assets-page { padding: 12px 10px 14px; }
+          .family-assets-summary-grid { gap: 8px; }
+        }
         .import-preview-input {
           font-family: 'Inter', sans-serif;
           background: var(--ledger-surface);
@@ -3222,7 +3484,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         }
       `}</style>
 
-      <div style={{ maxWidth: 880, margin: "0 auto", padding: "40px 24px 80px" }}>
+      <div className="ledger-page">
         {/* Header */}
         <div
           className="lg-header"
@@ -5917,22 +6179,14 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         )}
 
         <LedgerTabPanel tabId="family" activeTab={activeTab} when={!globalSearchActive}>
-          <div
-            style={{
-              background: "var(--ledger-surface)",
-              border: "1px solid var(--ledger-border)",
-              borderRadius: 8,
-              padding: "18px 20px 22px",
-              marginBottom: 28,
-            }}
-          >
+          <div className="family-assets-page">
             <div
               style={{
                 fontFamily: "'Fraunces', serif",
                 fontSize: 20,
                 fontWeight: 600,
                 color: "var(--ledger-text)",
-                marginBottom: 4,
+                marginBottom: 12,
               }}
             >
               Family financial registry

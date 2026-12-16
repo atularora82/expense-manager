@@ -4,6 +4,18 @@ All notable changes to Expense Book are documented here. The format is based on 
 
 Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The current version lives in `package.json` and must match the first entry in `src/releases.js` (run `npm run verify:release` before shipping).
 
+## [1.4.0] - 2026-12-16
+
+### Added
+
+- Family assets: grouped tables per holding type (sort, filters, bank/provider column); bulk CSV/Excel import with preview; full edit for existing holdings
+- Mobile card layout for family assets on narrow screens
+
+### Changed
+
+- Ledger uses full-width layout on all tabs
+- Import deduplication uses member, type, and account/identifier so similar titles do not collapse
+
 ## [1.3.0] - 2026-12-09
 
 ### Added

@@ -196,6 +196,20 @@ export function groupRecordsByBucket(records) {
   return groups;
 }
 
+export function groupRecordsByType(records) {
+  const groups = Object.fromEntries(FINANCE_RECORD_TYPES.map((t) => [t.id, []]));
+  for (const record of records) {
+    const key = VALID_TYPE_IDS.has(record.type) ? record.type : "other_asset";
+    groups[key].push(record);
+  }
+  return groups;
+}
+
+export function listTypesWithRecords(records) {
+  const grouped = groupRecordsByType(records);
+  return FINANCE_RECORD_TYPES.filter((t) => grouped[t.id].length > 0);
+}
+
 export function summarizeBucketRecords(records) {
   let assets = 0;
   let liabilities = 0;
