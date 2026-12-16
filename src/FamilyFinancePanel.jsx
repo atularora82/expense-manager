@@ -11,6 +11,7 @@ import FamilyFinanceBulkImport from "./FamilyFinanceBulkImport.jsx";
 import FamilyAssetsPrintModal from "./FamilyAssetsPrintModal.jsx";
 import FamilyAddHoldingModal from "./FamilyAddHoldingModal.jsx";
 import FamilyAssetsGroupedView from "./FamilyAssetsGroupedView.jsx";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 
 const MASKED_MONEY = "••••••";
 
@@ -231,6 +232,36 @@ export default function FamilyFinancePanel({
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showValues, setShowValues] = useState(false);
   const [showPrintReport, setShowPrintReport] = useState(false);
+  const confirmDelete = useConfirmDelete();
+
+  function confirmRemoveRecord(id) {
+    const record = registry.records.find((r) => r.id === id);
+    confirmDelete({
+      title: "Remove holding?",
+      message: record
+        ? `Remove “${record.title}” from the family registry?`
+        : "This holding will be permanently removed.",
+      confirmLabel: "Remove",
+      onConfirm: () => onRemoveRecord(id),
+    });
+  }
+
+  function confirmRemoveMember(id) {
+    const member = registry.members.find((m) => m.id === id);
+    const holdingCount = registry.records.filter((r) => r.memberId === id).length;
+    const holdingsNote =
+      holdingCount > 0
+        ? ` Their ${holdingCount} registered holding${holdingCount === 1 ? "" : "s"} will also be removed.`
+        : "";
+    confirmDelete({
+      title: "Remove family member?",
+      message: member
+        ? `Remove ${member.name} from the household?${holdingsNote}`
+        : `This member and their holdings will be permanently removed.${holdingsNote}`,
+      confirmLabel: "Remove",
+      onConfirm: () => onRemoveMember(id),
+    });
+  }
 
   useEffect(() => {
     if (registry.members.length === 0) {
@@ -468,7 +499,7 @@ export default function FamilyFinancePanel({
               registry={registry}
               records={registry.records}
               showMemberColumn
-              onRemoveRecord={onRemoveRecord}
+              onRemoveRecord={confirmRemoveRecord}
               onEditRecord={setEditRecord}
               showValues={showValues}
             />
@@ -485,7 +516,7 @@ export default function FamilyFinancePanel({
               registry={registry}
               records={activeMemberRecords}
               showMemberColumn={false}
-              onRemoveRecord={onRemoveRecord}
+              onRemoveRecord={confirmRemoveRecord}
               onEditRecord={setEditRecord}
               showValues={showValues}
             />
@@ -559,7 +590,7 @@ export default function FamilyFinancePanel({
                       {member.name}
                       <button
                         type="button"
-                        onClick={() => onRemoveMember(member.id)}
+                        onClick={() => confirmRemoveMember(member.id)}
                         style={{
                           background: "none",
                           border: "none",

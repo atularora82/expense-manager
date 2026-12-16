@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 
 export default function LedgerEntryRow({
   entry: en,
@@ -19,6 +20,7 @@ export default function LedgerEntryRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   const menuId = useId();
+  const confirmDelete = useConfirmDelete();
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -49,7 +51,16 @@ export default function LedgerEntryRow({
     },
     { label: "Split", onClick: () => onSplit(en), color: "#8B5E34" },
     { label: "Edit", onClick: () => onEdit(en) },
-    { label: "Delete", onClick: () => onDelete(en.id), danger: true },
+    {
+      label: "Delete",
+      onClick: () =>
+        confirmDelete({
+          title: "Delete transaction?",
+          message: `“${en.description}” will be permanently removed from the ledger.`,
+          onConfirm: () => onDelete(en.id),
+        }),
+      danger: true,
+    },
   ];
 
   function runAction(item) {

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { goalProgressPercent, goalRemaining, daysUntil } from "./savingsGoals.js";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 
 function fmtMoney(n) {
   const sign = n < 0 ? "-" : "";
@@ -17,6 +18,7 @@ export default function SavingsGoalsPanel({ goals, onAdd, onUpdate, onRemove }) 
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
   const [deadline, setDeadline] = useState("");
+  const confirmDelete = useConfirmDelete();
 
   function handleAdd(e) {
     e.preventDefault();
@@ -75,7 +77,14 @@ export default function SavingsGoalsPanel({ goals, onAdd, onUpdate, onRemove }) 
                   </div>
                   <button
                     type="button"
-                    onClick={() => onRemove(goal.id)}
+                    onClick={() =>
+                      confirmDelete({
+                        title: "Remove savings goal?",
+                        message: `Remove “${goal.name}”? Saved progress for this goal will be deleted.`,
+                        confirmLabel: "Remove",
+                        onConfirm: () => onRemove(goal.id),
+                      })
+                    }
                     style={{
                       background: "none",
                       border: "none",

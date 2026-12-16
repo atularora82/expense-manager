@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import LedgerModal from "./LedgerModal.jsx";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 import {
   initialSplitLines,
   linesFromSplitSiblings,
@@ -35,6 +36,7 @@ export default function SplitTransactionModal({
     isExistingSplit ? linesFromSplitSiblings(siblings) : initialSplitLines(entry, categories)
   );
   const [error, setError] = useState("");
+  const confirmDelete = useConfirmDelete();
 
   useEffect(() => {
     setLines(
@@ -65,6 +67,27 @@ export default function SplitTransactionModal({
     if (lines.length <= 2) return;
     setLines((prev) => prev.filter((_, i) => i !== index));
     setError("");
+  }
+
+  function requestRemoveLine(index) {
+    if (lines.length <= 2) return;
+    confirmDelete({
+      title: "Remove split line?",
+      message: "This line will be removed from the split. Amounts on other lines will not change until you apply.",
+      confirmLabel: "Remove",
+      onConfirm: () => removeLine(index),
+    });
+  }
+
+  function requestUnsplit() {
+    if (!onUnsplit) return;
+    confirmDelete({
+      title: "Merge split back?",
+      message:
+        "Split lines will be merged into a single ledger entry again. Category notes on individual lines will be lost.",
+      confirmLabel: "Merge back",
+      onConfirm: onUnsplit,
+    });
   }
 
   function handleApply() {
@@ -174,7 +197,7 @@ export default function SplitTransactionModal({
                   fontWeight: 500,
                   color: lines.length <= 2 ? "#C8BDA8" : "#A93B3B",
                 }}
-                onClick={() => removeLine(index)}
+                onClick={() => requestRemoveLine(index)}
                 disabled={lines.length <= 2}
                 title={lines.length <= 2 ? "At least 2 lines required" : "Remove line"}
               >
@@ -255,7 +278,7 @@ export default function SplitTransactionModal({
                 marginRight: "auto",
                 color: "#8B5E34",
               }}
-              onClick={onUnsplit}
+              onClick={requestUnsplit}
             >
               Merge back
             </button>

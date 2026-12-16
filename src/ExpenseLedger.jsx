@@ -108,6 +108,7 @@ import LedgerTabPanel from "./LedgerTabPanel.jsx";
 import LedgerPeriodBar from "./LedgerPeriodBar.jsx";
 import LedgerEntryRow from "./LedgerEntryRow.jsx";
 import LedgerModal from "./LedgerModal.jsx";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import {
   buildMonthlyAllocationOverview,
@@ -479,6 +480,7 @@ function CollapsiblePanel({ title, meta, open, onToggle, hideToggle = false, chi
 }
 
 export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
+  const confirmDelete = useConfirmDelete();
   const [entries, setEntries] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [storageHydrated, setStorageHydrated] = useState(false);
@@ -4829,7 +4831,14 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteRecurring(r.id)}
+                        onClick={() =>
+                          confirmDelete({
+                            title: "Remove recurring template?",
+                            message: `Remove “${r.description}”? Future entries from this template will not be auto-added (existing entries stay).`,
+                            confirmLabel: "Remove",
+                            onConfirm: () => deleteRecurring(r.id),
+                          })
+                        }
                         style={{
                           background: "none",
                           border: "none",
@@ -6357,7 +6366,14 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   fontWeight: 500,
                   padding: "7px 12px",
                 }}
-                onClick={pruneCategoryRules}
+                onClick={() =>
+                  confirmDelete({
+                    title: "Remove unused rules?",
+                    message: `Delete category rules that no longer match any transaction description? (${categoryRuleCount} rule${categoryRuleCount === 1 ? "" : "s"} saved.)`,
+                    confirmLabel: "Remove unused",
+                    onConfirm: pruneCategoryRules,
+                  })
+                }
               >
                 Remove unused
               </button>
@@ -6371,7 +6387,14 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   padding: "7px 12px",
                   color: "#A93B3B",
                 }}
-                onClick={clearAllCategoryRules}
+                onClick={() =>
+                  confirmDelete({
+                    title: "Clear all category rules?",
+                    message: `Permanently remove all ${categoryRuleCount} memorized categorization rule${categoryRuleCount === 1 ? "" : "s"}?`,
+                    confirmLabel: "Clear all",
+                    onConfirm: clearAllCategoryRules,
+                  })
+                }
               >
                 Clear all
               </button>
@@ -6422,7 +6445,13 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                     <button
                       type="button"
                       onClick={() =>
-                        setCategoryRules((prev) => removeCategoryRule(prev, rule.pattern))
+                        confirmDelete({
+                          title: "Remove category rule?",
+                          message: `Remove the rule for “${rule.pattern}” (${rule.type} → ${rule.label})?`,
+                          confirmLabel: "Remove",
+                          onConfirm: () =>
+                            setCategoryRules((prev) => removeCategoryRule(prev, rule.pattern)),
+                        })
                       }
                       style={{
                         background: "none",

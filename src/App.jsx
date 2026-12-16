@@ -6,6 +6,7 @@ import { installLocalStorage } from "./localStorageAdapter.js";
 import { migrateLocalToFirebase } from "./migrateLocalToFirebase.js";
 import AuthPanel from "./AuthPanel.jsx";
 import ExpenseLedger from "./ExpenseLedger.jsx";
+import { ConfirmDeleteProvider } from "./ConfirmDeleteProvider.jsx";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -54,11 +55,13 @@ export default function App() {
   }
 
   return (
-    <ExpenseLedger
-      key={user?.uid ?? "local"}
-      user={user}
-      cloudSync={Boolean(user)}
-      onSignOut={user ? () => signOut(auth) : undefined}
-    />
+    <ConfirmDeleteProvider>
+      <ExpenseLedger
+        key={user?.uid ?? "local"}
+        user={user}
+        cloudSync={Boolean(user)}
+        onSignOut={user ? () => signOut(auth) : undefined}
+      />
+    </ConfirmDeleteProvider>
   );
 }

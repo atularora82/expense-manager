@@ -8,6 +8,7 @@ export default function LedgerModal({
   style,
   labelledBy,
   describedBy,
+  backdropZIndex = 100,
   children,
 }) {
   const dialogRef = useRef(null);
@@ -21,6 +22,7 @@ export default function LedgerModal({
     <div
       className="ledger-modal-backdrop"
       role="presentation"
+      style={{ zIndex: backdropZIndex }}
       onClick={handleBackdropClick}
     >
       <div

@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { ACCOUNT_TYPES, accountTypeMap } from "./accounts.js";
+import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 
 export default function AccountsPanel({ accounts, onAdd, onRemove }) {
   const [name, setName] = useState("");
   const [type, setType] = useState("bank");
+  const confirmDelete = useConfirmDelete();
 
   function handleAdd(e) {
     e.preventDefault();
@@ -50,7 +52,14 @@ export default function AccountsPanel({ accounts, onAdd, onRemove }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => onRemove(account.id)}
+                  onClick={() =>
+                    confirmDelete({
+                      title: "Remove account?",
+                      message: `Remove “${account.name}”? Ledger entries keep their amounts but will no longer be tagged with this account.`,
+                      confirmLabel: "Remove",
+                      onConfirm: () => onRemove(account.id),
+                    })
+                  }
                   style={{
                     background: "none",
                     border: "none",
