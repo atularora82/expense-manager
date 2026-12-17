@@ -12,6 +12,8 @@ import FamilyAssetsPrintModal from "./FamilyAssetsPrintModal.jsx";
 import FamilyAddHoldingModal from "./FamilyAddHoldingModal.jsx";
 import FamilyAssetsGroupedView from "./FamilyAssetsGroupedView.jsx";
 import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
+import FamilyUpdateBalanceModal from "./FamilyUpdateBalanceModal.jsx";
+import { readGridBalancesPref, writeGridBalancesPref } from "./familyAssetsLock.js";
 
 const MASKED_MONEY = "••••••";
 
@@ -200,7 +202,10 @@ function MemberHoldingsView({
   showMemberColumn,
   onRemoveRecord,
   onEditRecord,
+  onUpdateBalanceRecord,
   showValues,
+  showGridBalances,
+  onToggleGridBalances,
 }) {
   return (
     <FamilyAssetsGroupedView
@@ -208,8 +213,11 @@ function MemberHoldingsView({
       records={records}
       showMemberColumn={showMemberColumn}
       showValues={showValues}
+      showGridBalances={showGridBalances}
+      onToggleGridBalances={onToggleGridBalances}
       onEditRecord={onEditRecord}
       onRemoveRecord={onRemoveRecord}
+      onUpdateBalanceRecord={onUpdateBalanceRecord}
     />
   );
 }
@@ -231,8 +239,14 @@ export default function FamilyFinancePanel({
   const [editRecord, setEditRecord] = useState(null);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showValues, setShowValues] = useState(false);
+  const [showGridBalances, setShowGridBalances] = useState(() => readGridBalancesPref());
   const [showPrintReport, setShowPrintReport] = useState(false);
+  const [balanceUpdateRecord, setBalanceUpdateRecord] = useState(null);
   const confirmDelete = useConfirmDelete();
+
+  useEffect(() => {
+    writeGridBalancesPref(showGridBalances);
+  }, [showGridBalances]);
 
   function confirmRemoveRecord(id) {
     const record = registry.records.find((r) => r.id === id);
@@ -501,7 +515,10 @@ export default function FamilyFinancePanel({
               showMemberColumn
               onRemoveRecord={confirmRemoveRecord}
               onEditRecord={setEditRecord}
+              onUpdateBalanceRecord={setBalanceUpdateRecord}
               showValues={showValues}
+              showGridBalances={showGridBalances}
+              onToggleGridBalances={() => setShowGridBalances((v) => !v)}
             />
           )}
         </div>
@@ -518,7 +535,10 @@ export default function FamilyFinancePanel({
               showMemberColumn={false}
               onRemoveRecord={confirmRemoveRecord}
               onEditRecord={setEditRecord}
+              onUpdateBalanceRecord={setBalanceUpdateRecord}
               showValues={showValues}
+              showGridBalances={showGridBalances}
+              onToggleGridBalances={() => setShowGridBalances((v) => !v)}
             />
           )}
         </div>
@@ -646,6 +666,14 @@ export default function FamilyFinancePanel({
           registry={registry}
           onClose={() => setShowPrintReport(false)}
           onPrint={() => window.print()}
+        />
+      )}
+
+      {balanceUpdateRecord && (
+        <FamilyUpdateBalanceModal
+          record={balanceUpdateRecord}
+          onClose={() => setBalanceUpdateRecord(null)}
+          onSave={onUpdateRecord}
         />
       )}
     </div>

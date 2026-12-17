@@ -22,8 +22,11 @@ export default function FamilyAssetsGroupedView({
   records,
   showMemberColumn,
   showValues,
+  showGridBalances = true,
+  onToggleGridBalances,
   onEditRecord,
   onRemoveRecord,
+  onUpdateBalanceRecord,
 }) {
   const [filters, setFilters] = useState(emptyFamilyAssetFilters);
   const [sortKey, setSortKey] = useState("maturityDate");
@@ -100,6 +103,26 @@ export default function FamilyAssetsGroupedView({
 
   if (narrow) {
     return (
+      <>
+        {onToggleGridBalances && (
+          <div className="family-assets-grid-toolbar" style={{ marginBottom: 8 }}>
+            <button
+              type="button"
+              className="ledger-btn ledger-btn-ghost"
+              style={{
+                textTransform: "none",
+                letterSpacing: "normal",
+                fontWeight: 500,
+                padding: "6px 12px",
+                fontSize: 12.5,
+              }}
+              onClick={onToggleGridBalances}
+              aria-pressed={showGridBalances}
+            >
+              {showGridBalances ? "Hide balance column" : "Show balance column"}
+            </button>
+          </div>
+        )}
       <FamilyAssetsMobileView
         typesWithRecords={typesWithRecords}
         grouped={grouped}
@@ -113,17 +136,39 @@ export default function FamilyAssetsGroupedView({
         }}
         showMemberColumn={showMemberColumn}
         showValues={showValues}
+        showGridBalances={showGridBalances}
         filteredCount={filtered.length}
         totalCount={records.length}
         activeFilterCount={activeFilterCount}
         onEditRecord={onEditRecord}
         onRemoveRecord={onRemoveRecord}
+        onUpdateBalanceRecord={onUpdateBalanceRecord}
       />
+      </>
     );
   }
 
   return (
     <div className="family-assets-grouped">
+      {onToggleGridBalances && (
+        <div className="family-assets-grid-toolbar">
+          <button
+            type="button"
+            className="ledger-btn ledger-btn-ghost"
+            style={{
+              textTransform: "none",
+              letterSpacing: "normal",
+              fontWeight: 500,
+              padding: "6px 12px",
+              fontSize: 12.5,
+            }}
+            onClick={onToggleGridBalances}
+            aria-pressed={showGridBalances}
+          >
+            {showGridBalances ? "Hide balance column" : "Show balance column"}
+          </button>
+        </div>
+      )}
       {activeFilterCount > 0 && (
         <div
           style={{
@@ -169,8 +214,10 @@ export default function FamilyAssetsGroupedView({
               records={typeRecords}
               showMemberColumn={showMemberColumn}
               showValues={showValues}
+              showGridBalances={showGridBalances}
               onEditRecord={onEditRecord}
               onRemoveRecord={onRemoveRecord}
+              onUpdateBalanceRecord={onUpdateBalanceRecord}
               filters={filters}
               onFiltersChange={setFilters}
               sortKey={sortKey}

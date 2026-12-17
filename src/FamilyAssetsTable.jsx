@@ -51,8 +51,10 @@ export default function FamilyAssetsTable({
   records,
   showMemberColumn,
   showValues,
+  showGridBalances = true,
   onEditRecord,
   onRemoveRecord,
+  onUpdateBalanceRecord,
   filters: controlledFilters,
   onFiltersChange,
   sortKey: controlledSortKey,
@@ -294,7 +296,7 @@ export default function FamilyAssetsTable({
               rows.map((record) => {
                 const interest = record._interestRate;
                 const maturityAmt = record.maturityDate
-                  ? formatAmountPlain(record.value, showValues)
+                  ? formatAmountPlain(record.value, showGridBalances)
                   : "—";
                 return (
                   <tr key={record.id}>
@@ -312,7 +314,7 @@ export default function FamilyAssetsTable({
                       INR
                     </td>
                     <td className="family-assets-td family-assets-td-num">
-                      {formatBalanceCell(record, showValues)}
+                      {formatBalanceCell(record, showGridBalances)}
                     </td>
                     <td className="family-assets-td family-assets-td-num">
                       {interest ? interest : "—"}
@@ -331,6 +333,15 @@ export default function FamilyAssetsTable({
                       >
                         Edit
                       </button>
+                      {onUpdateBalanceRecord && (
+                        <button
+                          type="button"
+                          className="family-assets-action"
+                          onClick={() => onUpdateBalanceRecord(record)}
+                        >
+                          Update balance
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="family-assets-action family-assets-action-remove"

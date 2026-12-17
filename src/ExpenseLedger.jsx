@@ -109,6 +109,13 @@ import LedgerPeriodBar from "./LedgerPeriodBar.jsx";
 import LedgerEntryRow from "./LedgerEntryRow.jsx";
 import LedgerModal from "./LedgerModal.jsx";
 import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
+import {
+  FAMILY_ASSETS_LOCK_STORAGE_KEY,
+  familyAssetsLockIsActive,
+  normalizeFamilyAssetsLock,
+} from "./familyAssetsLock.js";
+import FamilyAssetsUnlockGate from "./FamilyAssetsUnlockGate.jsx";
+import FamilyAssetsSecuritySettings from "./FamilyAssetsSecuritySettings.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import {
   buildMonthlyAllocationOverview,
@@ -498,6 +505,12 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
 
   const [familyFinance, setFamilyFinance] = useState(emptyFamilyFinanceRegistry);
   const [familyFinanceLoaded, setFamilyFinanceLoaded] = useState(false);
+  const [familyAssetsLock, setFamilyAssetsLock] = useState(() =>
+    normalizeFamilyAssetsLock({})
+  );
+  const [familyAssetsLockLoaded, setFamilyAssetsLockLoaded] = useState(false);
+  const [familyAssetsUnlocked, setFamilyAssetsUnlocked] = useState(false);
+  const [showFamilyAssetsSecurity, setShowFamilyAssetsSecurity] = useState(false);
 
   const [recurring, setRecurring] = useState([]);
   const [recurringLoaded, setRecurringLoaded] = useState(false);
@@ -620,6 +633,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         goalsResult,
         budgetSettingsResult,
         familyFinanceResult,
+        familyAssetsLockResult,
       ] = await Promise.all([
         readKey("ledger-entries"),
         readKey("ledger-budgets"),
@@ -631,6 +645,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         readKey("ledger-savings-goals"),
         readKey(BUDGET_SETTINGS_KEY),
         readKey("ledger-family-finance"),
+        readKey(FAMILY_ASSETS_LOCK_STORAGE_KEY),
       ]);
 
       if (cancelled) return;
@@ -649,6 +664,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         setSavingsGoalsLoaded(true);
         setBudgetSettingsLoaded(true);
         setFamilyFinanceLoaded(true);
+        setFamilyAssetsLockLoaded(true);
         return;
       }
 
@@ -692,6 +708,11 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           normalizeFamilyFinanceRegistry(parseStoredJson(familyFinanceResult.value, {}))
         );
       }
+      if (familyAssetsLockResult.ok && familyAssetsLockResult.value) {
+        setFamilyAssetsLock(
+          normalizeFamilyAssetsLock(parseStoredJson(familyAssetsLockResult.value, {}))
+        );
+      }
 
       setLoaded(true);
       setBudgetsLoaded(true);
@@ -703,6 +724,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
       setSavingsGoalsLoaded(true);
       setBudgetSettingsLoaded(true);
       setFamilyFinanceLoaded(true);
+      setFamilyAssetsLockLoaded(true);
       setStorageHydrated(true);
     })();
 
@@ -789,6 +811,20 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
       }
     })();
   }, [familyFinance, familyFinanceLoaded]);
+
+  useEffect(() => {
+    if (!storageHydrated || !familyAssetsLockLoaded) return;
+    (async () => {
+      try {
+        await window.storage.set(
+          FAMILY_ASSETS_LOCK_STORAGE_KEY,
+          JSON.stringify(familyAssetsLock)
+        );
+      } catch {
+        setSaveError(true);
+      }
+    })();
+  }, [familyAssetsLock, familyAssetsLockLoaded, storageHydrated]);
 
   useEffect(() => {
     if (!storageHydrated || !recurringLoaded) return;
@@ -1263,6 +1299,13 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
   function drillToDay(dateStr) {
     setPeriodDrillDay(dateStr);
     setFilterCat("all");
+  }
+
+  function handleMainTabChange(tabId) {
+    if (activeTab === "family" && tabId !== "family") {
+      setFamilyAssetsUnlocked(false);
+    }
+    setActiveTab(tabId);
   }
 
   function drillToCategory(categoryId, type) {
@@ -2884,6 +2927,13 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         @media (max-width: 560px) {
           .family-assets-summary-grid { grid-template-columns: 1fr; }
         }
+        .family-assets-grid-toolbar {
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
         .family-assets-grouped {
           display: flex;
           flex-direction: column;
@@ -2979,14 +3029,21 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           font-size: 12px;
           white-space: nowrap;
         }
-        .family-assets-td-actions { white-space: nowrap; text-align: right; }
+        .family-assets-td-actions {
+          text-align: right;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 10px;
+          justify-content: flex-end;
+          max-width: 240px;
+        }
         .family-assets-action {
           background: none;
           border: none;
           cursor: pointer;
           color: #3C6E91;
           font-size: 11.5px;
-          padding: 0 0 0 10px;
+          padding: 0;
         }
         .family-assets-action-remove { color: #A93B3B; }
         .family-assets-mobile-toolbar {
@@ -3702,7 +3759,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         </div>
 
         <div className="ledger-sticky-shell">
-          <LedgerTabBar activeTab={activeTab} onChange={setActiveTab} />
+          <LedgerTabBar activeTab={activeTab} onChange={handleMainTabChange} />
           <LedgerPeriodBar
             embedded
             hidePeriodControls={
@@ -6189,26 +6246,35 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
 
         <LedgerTabPanel tabId="family" activeTab={activeTab} when={!globalSearchActive}>
           <div className="family-assets-page">
-            <div
-              style={{
-                fontFamily: "'Fraunces', serif",
-                fontSize: 20,
-                fontWeight: 600,
-                color: "var(--ledger-text)",
-                marginBottom: 12,
-              }}
-            >
-              Family financial registry
-            </div>
-            <FamilyFinancePanel
-              registry={familyFinance}
-              onAddMember={addFamilyMember}
-              onRemoveMember={removeFamilyMember}
-              onAddRecord={addFamilyFinanceRecord}
-              onUpdateRecord={updateFamilyFinanceRecord}
-              onRemoveRecord={removeFamilyFinanceRecord}
-              onBulkImportRegistry={bulkImportFamilyFinanceRegistry}
-            />
+            {familyAssetsLockIsActive(familyAssetsLock) && !familyAssetsUnlocked ? (
+              <FamilyAssetsUnlockGate
+                lock={familyAssetsLock}
+                onUnlocked={() => setFamilyAssetsUnlocked(true)}
+              />
+            ) : (
+              <>
+                <div
+                  style={{
+                    fontFamily: "'Fraunces', serif",
+                    fontSize: 20,
+                    fontWeight: 600,
+                    color: "var(--ledger-text)",
+                    marginBottom: 12,
+                  }}
+                >
+                  Family financial registry
+                </div>
+                <FamilyFinancePanel
+                  registry={familyFinance}
+                  onAddMember={addFamilyMember}
+                  onRemoveMember={removeFamilyMember}
+                  onAddRecord={addFamilyFinanceRecord}
+                  onUpdateRecord={updateFamilyFinanceRecord}
+                  onRemoveRecord={removeFamilyFinanceRecord}
+                  onBulkImportRegistry={bulkImportFamilyFinanceRegistry}
+                />
+              </>
+            )}
           </div>
         </LedgerTabPanel>
 
@@ -6315,6 +6381,25 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             )}
           </CollapsiblePanel>
         )}
+        <CollapsiblePanel
+          title="Family assets security"
+          meta={
+            familyAssetsLockIsActive(familyAssetsLock)
+              ? "PIN required to open Family assets"
+              : "Optional PIN lock"
+          }
+          open={showFamilyAssetsSecurity}
+          onToggle={() => setShowFamilyAssetsSecurity((v) => !v)}
+        >
+          <FamilyAssetsSecuritySettings
+            lock={familyAssetsLock}
+            onSaveLock={(next) => {
+              setFamilyAssetsLock(normalizeFamilyAssetsLock(next));
+              setFamilyAssetsUnlocked(false);
+            }}
+          />
+        </CollapsiblePanel>
+
         <CollapsiblePanel
           title="Accounts"
           meta={

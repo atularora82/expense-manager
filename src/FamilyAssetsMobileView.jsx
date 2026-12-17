@@ -15,13 +15,20 @@ const SORT_OPTIONS = [
   { value: "institution-asc", key: "institution", dir: "asc", label: "Bank A–Z" },
 ];
 
-function MobileCard({ record, showMemberColumn, showValues, onEditRecord, onRemoveRecord }) {
+function MobileCard({
+  record,
+  showMemberColumn,
+  showGridBalances,
+  onEditRecord,
+  onUpdateBalanceRecord,
+  onRemoveRecord,
+}) {
   return (
     <article className="family-assets-mobile-card">
       <div className="family-assets-mobile-card-head">
         <div className="family-assets-mobile-card-title">{record.title}</div>
         <div className="family-assets-mobile-card-balance">
-          {formatBalanceCell(record, showValues)}
+          {formatBalanceCell(record, showGridBalances)}
         </div>
       </div>
       <dl className="family-assets-mobile-dl">
@@ -69,6 +76,15 @@ function MobileCard({ record, showMemberColumn, showValues, onEditRecord, onRemo
         <button type="button" className="family-assets-action" onClick={() => onEditRecord(record)}>
           Edit
         </button>
+        {onUpdateBalanceRecord && (
+          <button
+            type="button"
+            className="family-assets-action"
+            onClick={() => onUpdateBalanceRecord(record)}
+          >
+            Update balance
+          </button>
+        )}
         <button
           type="button"
           className="family-assets-action family-assets-action-remove"
@@ -91,10 +107,12 @@ export default function FamilyAssetsMobileView({
   onSortChange,
   showMemberColumn,
   showValues,
+  showGridBalances = true,
   filteredCount,
   totalCount,
   activeFilterCount,
   onEditRecord,
+  onUpdateBalanceRecord,
   onRemoveRecord,
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -216,8 +234,9 @@ export default function FamilyAssetsMobileView({
                   key={record.id}
                   record={record}
                   showMemberColumn={showMemberColumn}
-                  showValues={showValues}
+                  showGridBalances={showGridBalances}
                   onEditRecord={onEditRecord}
+                  onUpdateBalanceRecord={onUpdateBalanceRecord}
                   onRemoveRecord={onRemoveRecord}
                 />
               ))}

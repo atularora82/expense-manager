@@ -13,6 +13,7 @@ const LEDGER_KEYS = [
   "ledger-savings-goals",
   "ledger-budget-settings",
   "ledger-family-finance",
+  "ledger-family-assets-lock",
 ];
 
 export async function migrateLocalToFirebase(uid) {
