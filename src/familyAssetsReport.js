@@ -10,15 +10,29 @@ function sortByTitle(a, b) {
 
 /**
  * Build a household print report: each member → sections per holding type → line items.
+ * @param {{ memberIds?: string[] | null }} options — when set, only these member ids are included
  */
-export function buildFamilyAssetsPrintReport(registry) {
-  const household = summarizeFamilyFinance(registry, {});
+export function buildFamilyAssetsPrintReport(registry, options = {}) {
+  const allMemberIds = registry.members.map((m) => m.id);
+  const memberIds = options.memberIds;
+  const useAllMembers =
+    memberIds == null ||
+    (Array.isArray(memberIds) && memberIds.length >= allMemberIds.length);
+  const idSet = useAllMembers
+    ? new Set(allMemberIds)
+    : new Set(Array.isArray(memberIds) ? memberIds : []);
 
-  const members = [...registry.members]
+  const scopedMembers = registry.members.filter((m) => idSet.has(m.id));
+  const scopedRecords = registry.records.filter((r) => idSet.has(r.memberId));
+  const scopedRegistry = { members: scopedMembers, records: scopedRecords };
+
+  const household = summarizeFamilyFinance(scopedRegistry, {});
+
+  const members = [...scopedMembers]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((member) => {
-      const records = registry.records.filter((r) => r.memberId === member.id);
-      const summary = summarizeFamilyFinance(registry, { memberId: member.id });
+      const records = scopedRecords.filter((r) => r.memberId === member.id);
+      const summary = summarizeFamilyFinance(scopedRegistry, { memberId: member.id });
 
       const byType = Object.create(null);
       for (const record of records) {
@@ -53,8 +67,11 @@ export function buildFamilyAssetsPrintReport(registry) {
     generatedAt: new Date().toISOString(),
     household,
     members,
-    memberCount: registry.members.length,
-    recordCount: registry.records.length,
+    memberCount: scopedMembers.length,
+    recordCount: scopedRecords.length,
+    totalMemberCount: registry.members.length,
+    allMembersIncluded: useAllMembers || idSet.size >= allMemberIds.length,
+    includedMemberIds: [...idSet],
   };
 }
 

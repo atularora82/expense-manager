@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import LedgerModal from "./LedgerModal.jsx";
 import { buildFamilyAssetsPrintReport } from "./familyAssetsReport.js";
 
@@ -96,7 +96,39 @@ const thStyle = {
 };
 
 export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
-  const report = buildFamilyAssetsPrintReport(registry);
+  const [selectedMemberIds, setSelectedMemberIds] = useState(() =>
+    registry.members.map((m) => m.id)
+  );
+
+  useEffect(() => {
+    setSelectedMemberIds(registry.members.map((m) => m.id));
+  }, [registry.members]);
+
+  const report = useMemo(
+    () => buildFamilyAssetsPrintReport(registry, { memberIds: selectedMemberIds }),
+    [registry, selectedMemberIds]
+  );
+
+  const allSelected = selectedMemberIds.length >= registry.members.length;
+  const noneSelected = selectedMemberIds.length === 0;
+
+  function toggleMember(id) {
+    setSelectedMemberIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function selectAllMembers() {
+    setSelectedMemberIds(registry.members.map((m) => m.id));
+  }
+
+  function clearMembers() {
+    setSelectedMemberIds([]);
+  }
+
+  const scopeLabel = report.allMembersIncluded
+    ? "Household"
+    : `${report.memberCount} selected member${report.memberCount === 1 ? "" : "s"}`;
 
   return (
     <LedgerModal
@@ -117,15 +149,96 @@ export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
         >
           Family assets summary
         </div>
-        <div style={{ fontSize: 13, color: "var(--ledger-muted)", marginBottom: 18 }}>
-          Household · {report.memberCount} member{report.memberCount === 1 ? "" : "s"} ·{" "}
-          {report.recordCount} holding{report.recordCount === 1 ? "" : "s"} · Generated{" "}
+        <div style={{ fontSize: 13, color: "var(--ledger-muted)", marginBottom: 14 }}>
+          {scopeLabel} · {report.recordCount} holding{report.recordCount === 1 ? "" : "s"} ·
+          Generated{" "}
           {new Date(report.generatedAt).toLocaleDateString("en-IN", {
             day: "numeric",
             month: "short",
             year: "numeric",
           })}
         </div>
+
+        {registry.members.length > 0 && (
+          <div
+            className="family-assets-report-picker"
+            style={{
+              marginBottom: 18,
+              padding: "12px 14px",
+              border: "1px solid var(--ledger-border)",
+              borderRadius: 6,
+              background: "var(--ledger-bg)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+                marginBottom: 10,
+              }}
+            >
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ledger-text)" }}>
+                Members to include
+              </div>
+              <div style={{ display: "flex", gap: 10, fontSize: 12 }}>
+                <button
+                  type="button"
+                  className="family-assets-action"
+                  onClick={selectAllMembers}
+                  disabled={allSelected}
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  className="family-assets-action"
+                  onClick={clearMembers}
+                  disabled={noneSelected}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 18px" }}>
+              {registry.members.map((member) => {
+                const checked = selectedMemberIds.includes(member.id);
+                const holdingCount = registry.records.filter((r) => r.memberId === member.id)
+                  .length;
+                return (
+                  <label
+                    key={member.id}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      fontSize: 13,
+                      color: "var(--ledger-text)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMember(member.id)}
+                    />
+                    {member.name}
+                    <span style={{ fontSize: 11, color: "var(--ledger-muted)" }}>
+                      ({holdingCount})
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {noneSelected && (
+              <p style={{ fontSize: 12, color: "#A93B3B", margin: "10px 0 0" }}>
+                Select at least one member to print.
+              </p>
+            )}
+          </div>
+        )}
 
         <div
           style={{
@@ -239,7 +352,7 @@ export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
           type="button"
           className="ledger-btn"
           onClick={onPrint}
-          disabled={report.members.length === 0}
+          disabled={report.members.length === 0 || noneSelected}
         >
           Print / Save PDF
         </button>

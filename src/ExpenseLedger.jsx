@@ -3537,7 +3537,8 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             width: 100%;
             padding: 24px;
           }
-          .period-report-actions, .family-assets-report-actions { display: none !important; }
+          .period-report-actions, .family-assets-report-actions,
+          .family-assets-report-picker { display: none !important; }
           .ledger-modal-backdrop { position: static; background: none; }
           .ledger-modal { box-shadow: none; border: none; max-height: none; }
         }
