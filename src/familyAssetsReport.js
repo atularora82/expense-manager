@@ -4,7 +4,12 @@ import {
   summarizeFamilyFinance,
 } from "./familyFinance.js";
 
-function sortByTitle(a, b) {
+/** Soonest maturity first; no maturity date sorts last; title breaks ties. */
+function sortByMaturityEarliest(a, b) {
+  const da = a.maturityDate ? String(a.maturityDate).slice(0, 10) : "9999-99-99";
+  const db = b.maturityDate ? String(b.maturityDate).slice(0, 10) : "9999-99-99";
+  const cmp = da.localeCompare(db);
+  if (cmp !== 0) return cmp;
   return String(a.title).localeCompare(String(b.title));
 }
 
@@ -43,7 +48,7 @@ export function buildFamilyAssetsPrintReport(registry, options = {}) {
       const typeSections = FINANCE_RECORD_TYPES.map((typeDef) => {
         const items = byType[typeDef.id];
         if (!items?.length) return null;
-        const sorted = [...items].sort(sortByTitle);
+        const sorted = [...items].sort(sortByMaturityEarliest);
         const total = sorted.reduce((sum, r) => sum + Math.abs(Number(r.value) || 0), 0);
         return {
           typeId: typeDef.id,
