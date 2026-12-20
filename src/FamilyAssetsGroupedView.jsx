@@ -27,6 +27,7 @@ export default function FamilyAssetsGroupedView({
   onEditRecord,
   onRemoveRecord,
   onUpdateBalanceRecord,
+  onCloneRecord,
 }) {
   const [filters, setFilters] = useState(emptyFamilyAssetFilters);
   const [sortKey, setSortKey] = useState("maturityDate");
@@ -143,6 +144,7 @@ export default function FamilyAssetsGroupedView({
         onEditRecord={onEditRecord}
         onRemoveRecord={onRemoveRecord}
         onUpdateBalanceRecord={onUpdateBalanceRecord}
+        onCloneRecord={onCloneRecord}
       />
       </>
     );
@@ -218,6 +220,7 @@ export default function FamilyAssetsGroupedView({
               onEditRecord={onEditRecord}
               onRemoveRecord={onRemoveRecord}
               onUpdateBalanceRecord={onUpdateBalanceRecord}
+              onCloneRecord={onCloneRecord}
               filters={filters}
               onFiltersChange={setFilters}
               sortKey={sortKey}

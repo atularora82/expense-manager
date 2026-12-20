@@ -21,6 +21,7 @@ function MobileCard({
   showGridBalances,
   onEditRecord,
   onUpdateBalanceRecord,
+  onCloneRecord,
   onRemoveRecord,
 }) {
   return (
@@ -76,6 +77,11 @@ function MobileCard({
         <button type="button" className="family-assets-action" onClick={() => onEditRecord(record)}>
           Edit
         </button>
+        {onCloneRecord && (
+          <button type="button" className="family-assets-action" onClick={() => onCloneRecord(record)}>
+            Clone
+          </button>
+        )}
         {onUpdateBalanceRecord && (
           <button
             type="button"
@@ -113,6 +119,7 @@ export default function FamilyAssetsMobileView({
   activeFilterCount,
   onEditRecord,
   onUpdateBalanceRecord,
+  onCloneRecord,
   onRemoveRecord,
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -237,6 +244,7 @@ export default function FamilyAssetsMobileView({
                   showGridBalances={showGridBalances}
                   onEditRecord={onEditRecord}
                   onUpdateBalanceRecord={onUpdateBalanceRecord}
+                  onCloneRecord={onCloneRecord}
                   onRemoveRecord={onRemoveRecord}
                 />
               ))}

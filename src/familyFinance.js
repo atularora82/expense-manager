@@ -5,6 +5,7 @@ function uid() {
 export const FINANCE_RECORD_TYPES = [
   { id: "bank", label: "Bank account", side: "asset", color: "#3C6E91" },
   { id: "fixed_deposit", label: "Fixed deposit / RD", side: "asset", color: "#8B5E34" },
+  { id: "scss", label: "SCSS", side: "asset", color: "#7A5C34" },
   { id: "mutual_fund", label: "Mutual funds", side: "asset", color: "#3C6E91" },
   { id: "stocks", label: "Shares / stocks", side: "asset", color: "#2F6B4F" },
   { id: "ppf_epf", label: "PPF / EPF / NPS", side: "asset", color: "#4A5A91" },
@@ -167,6 +168,7 @@ export const FINANCE_RECORD_BUCKETS = [
 const TYPE_TO_BUCKET = {
   bank: "cash_bank",
   fixed_deposit: "cash_bank",
+  scss: "cash_bank",
   mutual_fund: "investments",
   stocks: "investments",
   ppf_epf: "investments",
@@ -245,7 +247,7 @@ function daysFromToday(isoDate, todayISO) {
 
 /** Holdings that commonly use maturity dates (investments + FD/RD). */
 export function isMaturityTrackedInvestment(type) {
-  if (type === "fixed_deposit") return true;
+  if (type === "fixed_deposit" || type === "scss") return true;
   return recordBucketId(type) === "investments";
 }
 

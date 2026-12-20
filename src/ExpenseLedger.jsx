@@ -3035,7 +3035,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           flex-wrap: wrap;
           gap: 4px 10px;
           justify-content: flex-end;
-          max-width: 240px;
+          max-width: 280px;
         }
         .family-assets-action {
           background: none;

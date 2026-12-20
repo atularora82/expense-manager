@@ -38,20 +38,36 @@ function formFromRecord(record) {
   };
 }
 
+function formFromClone(record) {
+  const title = String(record.title || "").trim();
+  return {
+    ...formFromRecord(record),
+    title: /\(copy\)$/i.test(title) ? title : `${title} (copy)`,
+    identifier: "",
+    asOfDate: new Date().toISOString().slice(0, 10),
+  };
+}
+
 export default function FamilyAddHoldingModal({
   open,
   onClose,
   members,
   defaultMemberId,
   editRecord = null,
+  cloneFromRecord = null,
   onAddRecord,
   onUpdateRecord,
 }) {
   const [form, setForm] = useState(emptyForm);
-  const isEdit = Boolean(editRecord);
+  const isClone = Boolean(cloneFromRecord);
+  const isEdit = Boolean(editRecord) && !isClone;
 
   useEffect(() => {
     if (!open) return;
+    if (cloneFromRecord) {
+      setForm(formFromClone(cloneFromRecord));
+      return;
+    }
     if (editRecord) {
       setForm(formFromRecord(editRecord));
       return;
@@ -62,7 +78,7 @@ export default function FamilyAddHoldingModal({
       formMemberId: memberId,
       asOfDate: new Date().toISOString().slice(0, 10),
     });
-  }, [open, defaultMemberId, members, editRecord]);
+  }, [open, defaultMemberId, members, editRecord, cloneFromRecord]);
 
   if (!open) return null;
 
@@ -110,11 +126,13 @@ export default function FamilyAddHoldingModal({
           marginBottom: 8,
         }}
       >
-        {isEdit ? "Edit holding" : "Add holding"}
+        {isEdit ? "Edit holding" : isClone ? "Clone holding" : "Add holding"}
       </div>
       <p style={{ fontSize: 13, color: "var(--ledger-muted)", marginBottom: 16, lineHeight: 1.45 }}>
         {isEdit
           ? "Update details or move this snapshot to another member."
+          : isClone
+          ? "Review the copied details, set a unique account reference if needed, then save as a new entry."
           : "Add an asset or liability snapshot for a household member."}
       </p>
       <form onSubmit={handleSubmit}>
@@ -235,7 +253,7 @@ export default function FamilyAddHoldingModal({
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <button type="submit" className="ledger-btn" style={{ padding: "10px 16px" }}>
-            {isEdit ? "Save changes" : "Save record"}
+            {isEdit ? "Save changes" : isClone ? "Save clone" : "Save record"}
           </button>
           <button
             type="button"

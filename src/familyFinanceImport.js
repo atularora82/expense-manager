@@ -30,6 +30,12 @@ function getField(row, ...names) {
 const TYPE_ALIASES = {
   bank: ["bank", "bank account", "savings", "savings_account", "current", "savings account"],
   fixed_deposit: ["fd", "fixed deposit", "term deposit", "rd", "recurring deposit"],
+  scss: [
+    "scss",
+    "senior citizens savings scheme",
+    "senior citizen savings scheme",
+    "senior citizens savings",
+  ],
   mutual_fund: ["mf", "mutual fund", "mutual funds", "sip"],
   stocks: ["stock", "stocks", "shares", "equity", "demat"],
   ppf_epf: ["ppf", "epf", "nps", "vpf", "provident fund"],

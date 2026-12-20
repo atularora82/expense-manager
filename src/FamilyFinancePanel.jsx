@@ -203,6 +203,7 @@ function MemberHoldingsView({
   onRemoveRecord,
   onEditRecord,
   onUpdateBalanceRecord,
+  onCloneRecord,
   showValues,
   showGridBalances,
   onToggleGridBalances,
@@ -218,6 +219,7 @@ function MemberHoldingsView({
       onEditRecord={onEditRecord}
       onRemoveRecord={onRemoveRecord}
       onUpdateBalanceRecord={onUpdateBalanceRecord}
+      onCloneRecord={onCloneRecord}
     />
   );
 }
@@ -242,7 +244,18 @@ export default function FamilyFinancePanel({
   const [showGridBalances, setShowGridBalances] = useState(() => readGridBalancesPref());
   const [showPrintReport, setShowPrintReport] = useState(false);
   const [balanceUpdateRecord, setBalanceUpdateRecord] = useState(null);
+  const [cloneRecord, setCloneRecord] = useState(null);
   const confirmDelete = useConfirmDelete();
+
+  function startClone(record) {
+    setEditRecord(null);
+    setCloneRecord(record);
+  }
+
+  function startEdit(record) {
+    setCloneRecord(null);
+    setEditRecord(record);
+  }
 
   useEffect(() => {
     writeGridBalancesPref(showGridBalances);
@@ -482,7 +495,11 @@ export default function FamilyFinancePanel({
               padding: "8px 12px",
               marginLeft: 4,
             }}
-            onClick={() => setShowAddHoldingModal(true)}
+            onClick={() => {
+              setEditRecord(null);
+              setCloneRecord(null);
+              setShowAddHoldingModal(true);
+            }}
           >
             + Add holding
           </button>
@@ -514,8 +531,9 @@ export default function FamilyFinancePanel({
               records={registry.records}
               showMemberColumn
               onRemoveRecord={confirmRemoveRecord}
-              onEditRecord={setEditRecord}
+              onEditRecord={startEdit}
               onUpdateBalanceRecord={setBalanceUpdateRecord}
+              onCloneRecord={startClone}
               showValues={showValues}
               showGridBalances={showGridBalances}
               onToggleGridBalances={() => setShowGridBalances((v) => !v)}
@@ -534,8 +552,9 @@ export default function FamilyFinancePanel({
               records={activeMemberRecords}
               showMemberColumn={false}
               onRemoveRecord={confirmRemoveRecord}
-              onEditRecord={setEditRecord}
+              onEditRecord={startEdit}
               onUpdateBalanceRecord={setBalanceUpdateRecord}
+              onCloneRecord={startClone}
               showValues={showValues}
               showGridBalances={showGridBalances}
               onToggleGridBalances={() => setShowGridBalances((v) => !v)}
@@ -646,17 +665,19 @@ export default function FamilyFinancePanel({
         )}
       </div>
 
-      {(showAddHoldingModal || editRecord) && (
+      {(showAddHoldingModal || editRecord || cloneRecord) && (
         <FamilyAddHoldingModal
           open
           members={registry.members}
           defaultMemberId={defaultMemberForAdd}
           editRecord={editRecord}
+          cloneFromRecord={cloneRecord}
           onAddRecord={onAddRecord}
           onUpdateRecord={onUpdateRecord}
           onClose={() => {
             setShowAddHoldingModal(false);
             setEditRecord(null);
+            setCloneRecord(null);
           }}
         />
       )}

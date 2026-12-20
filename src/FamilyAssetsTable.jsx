@@ -55,6 +55,7 @@ export default function FamilyAssetsTable({
   onEditRecord,
   onRemoveRecord,
   onUpdateBalanceRecord,
+  onCloneRecord,
   filters: controlledFilters,
   onFiltersChange,
   sortKey: controlledSortKey,
@@ -333,6 +334,15 @@ export default function FamilyAssetsTable({
                       >
                         Edit
                       </button>
+                      {onCloneRecord && (
+                        <button
+                          type="button"
+                          className="family-assets-action"
+                          onClick={() => onCloneRecord(record)}
+                        >
+                          Clone
+                        </button>
+                      )}
                       {onUpdateBalanceRecord && (
                         <button
                           type="button"
