@@ -3525,6 +3525,59 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         .ledger-period-bar { padding-top: 0; }
         .ledger-tab-btn { border-radius: 4px !important; }
         .ledger-tab-btn.active { background: var(--ledger-btn-primary-bg); color: var(--ledger-btn-primary-text); border-color: var(--ledger-btn-primary-bg); }
+        .family-assets-print-tile-label {
+          font-size: 10px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+          color: var(--ledger-muted);
+        }
+        .family-assets-print-meta {
+          font-size: 13px;
+          color: var(--ledger-text-secondary);
+        }
+        .family-assets-print-section-label {
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--ledger-text-secondary);
+        }
+        .family-assets-print-section-detail {
+          font-weight: 500;
+          text-transform: none;
+          letter-spacing: normal;
+        }
+        .family-assets-print-table {
+          width: 100%;
+          border-collapse: collapse;
+          border: 1px solid var(--ledger-border);
+        }
+        .family-assets-print-th {
+          padding: 7px 8px;
+          border-bottom: 1px solid var(--ledger-border);
+          font-size: 10px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--ledger-text-secondary);
+          text-align: left;
+          background: var(--ledger-fill);
+          vertical-align: top;
+        }
+        .family-assets-print-th-num { text-align: right; }
+        .family-assets-print-td {
+          padding: 7px 8px;
+          border-bottom: 1px solid var(--ledger-border-light);
+          font-size: 12px;
+          vertical-align: top;
+          color: var(--ledger-text);
+        }
+        .family-assets-print-td-amount {
+          text-align: right;
+          font-family: 'IBM Plex Mono', monospace;
+          font-weight: 600;
+        }
         @media print {
           body * { visibility: hidden; }
           .period-report-print, .period-report-print * { visibility: visible; }
@@ -3536,6 +3589,51 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             top: 0;
             width: 100%;
             padding: 24px;
+            background: #fff !important;
+            color: #000 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .family-assets-print #family-assets-report-title {
+            color: #000 !important;
+            font-weight: 700 !important;
+            font-size: 18pt !important;
+          }
+          .family-assets-print h2 {
+            color: #000 !important;
+            font-weight: 700 !important;
+            font-size: 14pt !important;
+          }
+          .family-assets-print-meta,
+          .family-assets-print-tile-label,
+          .family-assets-print-section-label {
+            color: #1a1a1a !important;
+            font-weight: 600 !important;
+          }
+          .family-assets-print-section-detail {
+            color: #000 !important;
+            font-weight: 600 !important;
+          }
+          .family-assets-print-td {
+            color: #000 !important;
+            font-size: 10pt !important;
+            font-weight: 500 !important;
+            border-bottom-color: #666 !important;
+          }
+          .family-assets-print-td-amount,
+          .family-assets-print-tile-value {
+            color: #000 !important;
+            font-weight: 700 !important;
+          }
+          .family-assets-print-th {
+            color: #000 !important;
+            font-weight: 700 !important;
+            font-size: 9pt !important;
+            background: #e5e5e5 !important;
+            border-bottom: 1px solid #333 !important;
+          }
+          .family-assets-print-table {
+            border: 1px solid #333 !important;
           }
           .period-report-actions, .family-assets-report-actions,
           .family-assets-report-picker { display: none !important; }

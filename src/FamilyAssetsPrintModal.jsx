@@ -34,18 +34,9 @@ function SummaryTile({ label, value, accent }) {
         background: "var(--ledger-surface)",
       }}
     >
+      <div className="family-assets-print-tile-label">{label}</div>
       <div
-        style={{
-          fontSize: 10,
-          fontWeight: 600,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-          color: "var(--ledger-muted)",
-        }}
-      >
-        {label}
-      </div>
-      <div
+        className="family-assets-print-tile-value"
         style={{
           fontFamily: "'IBM Plex Mono', monospace",
           fontSize: 15,
@@ -64,12 +55,12 @@ function LineItem({ record, side }) {
   const amount = Math.abs(Number(record.value) || 0);
   return (
     <tr>
-      <td style={cellStyle}>{record.title}</td>
-      <td style={cellStyle}>{record.institution || "—"}</td>
-      <td style={cellStyle}>{record.identifier || "—"}</td>
-      <td style={cellStyle}>{fmtDate(record.maturityDate)}</td>
-      <td style={cellStyle}>{fmtDate(record.asOfDate)}</td>
-      <td style={{ ...cellStyle, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace", fontWeight: 600 }}>
+      <td className="family-assets-print-td">{record.title}</td>
+      <td className="family-assets-print-td">{record.institution || "—"}</td>
+      <td className="family-assets-print-td">{record.identifier || "—"}</td>
+      <td className="family-assets-print-td">{fmtDate(record.maturityDate)}</td>
+      <td className="family-assets-print-td">{fmtDate(record.asOfDate)}</td>
+      <td className="family-assets-print-td family-assets-print-td-amount">
         {side === "liability" ? "-" : ""}
         {fmtMoney(amount)}
       </td>
@@ -77,23 +68,7 @@ function LineItem({ record, side }) {
   );
 }
 
-const cellStyle = {
-  padding: "7px 8px",
-  borderBottom: "1px solid var(--ledger-border-light)",
-  fontSize: 12,
-  verticalAlign: "top",
-};
-
-const thStyle = {
-  ...cellStyle,
-  fontSize: 10,
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.06em",
-  color: "var(--ledger-muted)",
-  textAlign: "left",
-  background: "var(--ledger-bg)",
-};
+const thClass = "family-assets-print-th";
 
 export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
   const [selectedMemberIds, setSelectedMemberIds] = useState(() =>
@@ -149,7 +124,7 @@ export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
         >
           Family assets summary
         </div>
-        <div style={{ fontSize: 13, color: "var(--ledger-muted)", marginBottom: 14 }}>
+        <div className="family-assets-print-meta" style={{ marginBottom: 14 }}>
           {scopeLabel} · {report.recordCount} holding{report.recordCount === 1 ? "" : "s"} ·
           Generated{" "}
           {new Date(report.generatedAt).toLocaleDateString("en-IN", {
@@ -289,7 +264,7 @@ export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
                 >
                   {block.member.name}
                 </h2>
-                <div style={{ fontSize: 12, color: "var(--ledger-muted)", marginTop: 4 }}>
+                <div className="family-assets-print-meta" style={{ marginTop: 4 }}>
                   Assets {fmtMoney(block.summary.assets)} · Liabilities{" "}
                   {fmtMoney(block.summary.liabilities)} · Net {fmtMoney(block.summary.netWorth)}
                 </div>
@@ -297,38 +272,23 @@ export default function FamilyAssetsPrintModal({ registry, onClose, onPrint }) {
 
               {block.typeSections.map((section) => (
                 <div key={section.typeId} style={{ marginBottom: 16 }}>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 600,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                      color: "var(--ledger-muted)",
-                      marginBottom: 6,
-                    }}
-                  >
+                  <div className="family-assets-print-section-label" style={{ marginBottom: 6 }}>
                     {section.label}{" "}
-                    <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>
+                    <span className="family-assets-print-section-detail">
                       · {section.count} item{section.count === 1 ? "" : "s"} · Subtotal{" "}
                       {section.side === "liability" ? "-" : ""}
                       {fmtMoney(section.total)}
                     </span>
                   </div>
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      border: "1px solid var(--ledger-border-light)",
-                    }}
-                  >
+                  <table className="family-assets-print-table">
                     <thead>
                       <tr>
-                        <th style={thStyle}>Name</th>
-                        <th style={thStyle}>Institution</th>
-                        <th style={thStyle}>Reference</th>
-                        <th style={thStyle}>Maturity</th>
-                        <th style={thStyle}>As of</th>
-                        <th style={{ ...thStyle, textAlign: "right" }}>Value</th>
+                        <th className={thClass}>Name</th>
+                        <th className={thClass}>Institution</th>
+                        <th className={thClass}>Reference</th>
+                        <th className={thClass}>Maturity</th>
+                        <th className={thClass}>As of</th>
+                        <th className={`${thClass} family-assets-print-th-num`}>Value</th>
                       </tr>
                     </thead>
                     <tbody>
