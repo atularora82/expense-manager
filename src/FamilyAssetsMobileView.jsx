@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { financeRecordTypeMap } from "./familyFinance.js";
 import {
   emptyFamilyAssetFilters,
+  formatAnnualFeeCell,
   formatBalanceCell,
   formatMaturityDateDDMMYYYY,
 } from "./familyAssetsDisplay.js";
 import FamilyAssetsTypeHeader from "./FamilyAssetsTypeHeader.jsx";
+import FamilyAssetsActionsMenu, { holdingRowActions } from "./FamilyAssetsActionsMenu.jsx";
 
 const SORT_OPTIONS = [
   { value: "maturityDate-asc", key: "maturityDate", dir: "asc", label: "Maturity (soonest)" },
@@ -28,8 +30,19 @@ function MobileCard({
     <article className="family-assets-mobile-card">
       <div className="family-assets-mobile-card-head">
         <div className="family-assets-mobile-card-title">{record.title}</div>
-        <div className="family-assets-mobile-card-balance">
-          {formatBalanceCell(record, showGridBalances)}
+        <div className="family-assets-mobile-card-head-end">
+          <div className="family-assets-mobile-card-balance">
+            {formatBalanceCell(record, showGridBalances)}
+          </div>
+          <FamilyAssetsActionsMenu
+            actions={holdingRowActions({
+              record,
+              onEditRecord,
+              onCloneRecord,
+              onUpdateBalanceRecord,
+              onRemoveRecord,
+            })}
+          />
         </div>
       </div>
       <dl className="family-assets-mobile-dl">
@@ -51,10 +64,22 @@ function MobileCard({
             <dd>{record.institution}</dd>
           </>
         )}
+        {record.nominee && (
+          <>
+            <dt>Nominee</dt>
+            <dd>{record.nominee}</dd>
+          </>
+        )}
         {record._interestRate && (
           <>
             <dt>Interest rate</dt>
             <dd>{record._interestRate}%</dd>
+          </>
+        )}
+        {(record.annualFee != null && Number.isFinite(Number(record.annualFee))) && (
+          <>
+            <dt>Annual fee</dt>
+            <dd>{formatAnnualFeeCell(record, showGridBalances)}</dd>
           </>
         )}
         {record.maturityDate && (
@@ -73,32 +98,6 @@ function MobileCard({
       {record.notes && (
         <p className="family-assets-mobile-notes">{record.notes}</p>
       )}
-      <div className="family-assets-mobile-card-actions">
-        <button type="button" className="family-assets-action" onClick={() => onEditRecord(record)}>
-          Edit
-        </button>
-        {onCloneRecord && (
-          <button type="button" className="family-assets-action" onClick={() => onCloneRecord(record)}>
-            Clone
-          </button>
-        )}
-        {onUpdateBalanceRecord && (
-          <button
-            type="button"
-            className="family-assets-action"
-            onClick={() => onUpdateBalanceRecord(record)}
-          >
-            Update balance
-          </button>
-        )}
-        <button
-          type="button"
-          className="family-assets-action family-assets-action-remove"
-          onClick={() => onRemoveRecord(record.id)}
-        >
-          Remove
-        </button>
-      </div>
     </article>
   );
 }

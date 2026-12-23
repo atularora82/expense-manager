@@ -214,6 +214,7 @@ export default function FamilyAssetsGroupedView({
             <FamilyAssetsTable
               registry={registry}
               records={typeRecords}
+              holdingTypeId={typeDef.id}
               showMemberColumn={showMemberColumn}
               showValues={showValues}
               showGridBalances={showGridBalances}

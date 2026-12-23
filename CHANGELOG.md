@@ -4,6 +4,17 @@ All notable changes to Expense Book are documented here. The format is based on 
 
 Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The current version lives in `package.json` and must match the first entry in `src/releases.js` (run `npm run verify:release` before shipping).
 
+## [1.5.0] - 2026-12-23
+
+### Added
+
+- Family assets: emergency details snapshot (print/PDF, member filter, no balances); household other details for utilities and services
+- Holding fields: nominee (bank, FD, SCSS, insurance); annual fee (credit cards); bulk import/export support
+
+### Changed
+
+- Family assets grids are type-aware (fewer empty columns); row actions use a compact menu; tables fill available width
+
 ## [1.4.0] - 2026-12-16
 
 ### Added

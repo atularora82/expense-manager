@@ -94,8 +94,10 @@ import SavingsGoalsPanel from "./SavingsGoalsPanel.jsx";
 import {
   createFamilyMember,
   createFinancialRecord,
+  createHouseholdOtherDetail,
   emptyFamilyFinanceRegistry,
   financialRecordFieldsFromForm,
+  householdOtherDetailFieldsFromForm,
   normalizeFamilyFinanceRegistry,
 } from "./familyFinance.js";
 import FamilyFinancePanel from "./FamilyFinancePanel.jsx";
@@ -2363,6 +2365,35 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
     setFamilyFinance(normalizeFamilyFinanceRegistry(nextRegistry));
   }
 
+  function addHouseholdOtherDetail(fields) {
+    const detail = createHouseholdOtherDetail(fields);
+    if (!detail) return false;
+    setFamilyFinance((prev) => ({
+      ...prev,
+      otherDetails: [...(prev.otherDetails || []), detail],
+    }));
+    return true;
+  }
+
+  function updateHouseholdOtherDetail(id, patch) {
+    setFamilyFinance((prev) => ({
+      ...prev,
+      otherDetails: (prev.otherDetails || []).map((d) => {
+        if (d.id !== id) return d;
+        const merged = { ...d, ...patch, updatedAt: new Date().toISOString() };
+        const normalized = householdOtherDetailFieldsFromForm(merged);
+        return normalized ? { ...d, ...normalized, updatedAt: merged.updatedAt } : d;
+      }),
+    }));
+  }
+
+  function removeHouseholdOtherDetail(id) {
+    setFamilyFinance((prev) => ({
+      ...prev,
+      otherDetails: (prev.otherDetails || []).filter((d) => d.id !== id),
+    }));
+  }
+
   function openPeriodReport() {
     setPeriodReport(
       buildPeriodReport({
@@ -2955,22 +2986,48 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         }
         .family-assets-table-wrap {
           overflow-x: auto;
+          overflow-y: visible;
+          -webkit-overflow-scrolling: touch;
           border: 1px solid var(--ledger-border);
           border-radius: 6px;
           background: var(--ledger-surface);
           width: 100%;
+          max-width: 100%;
         }
         .family-assets-table-wrap--embedded {
           border-radius: 0 0 6px 6px;
           border-top: none;
         }
         .family-assets-table {
-          width: 100%;
           border-collapse: collapse;
           font-size: 12.5px;
           table-layout: fixed;
         }
         .family-assets-table { font-size: 13px; }
+        .family-assets-table--holdings { width: 100%; }
+        .family-assets-col-grow { width: auto; }
+        .family-assets-td-grow,
+        .family-assets-table--holdings .family-assets-td-title {
+          max-width: none;
+          white-space: normal;
+          overflow: visible;
+          text-overflow: unset;
+        }
+        .family-assets-table--holdings .family-assets-th:not(.family-assets-th-actions),
+        .family-assets-table--holdings .family-assets-td:not(.family-assets-td-title):not(.family-assets-td-actions):not(.family-assets-td-grow),
+        .family-assets-table--other-details .family-assets-th:not(.family-assets-th-actions),
+        .family-assets-table--other-details .family-assets-td:not(.family-assets-td-title):not(.family-assets-td-actions) {
+          max-width: 0;
+        }
+        .family-assets-th--wrap {
+          white-space: normal;
+          line-height: 1.25;
+          vertical-align: bottom;
+        }
+        .family-assets-th--wrap .family-assets-sort-btn {
+          white-space: normal;
+          line-height: 1.25;
+        }
         .family-assets-th-filter {
           background: var(--ledger-surface);
           padding: 6px 8px;
@@ -2991,11 +3048,20 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           font-weight: 700;
           font-size: 12px;
           color: var(--ledger-text);
-          padding: 10px 12px;
+          padding: 8px 10px;
           border-bottom: 1px solid var(--ledger-border);
           white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
-        .family-assets-th-actions { width: 1%; }
+        .family-assets-th-actions {
+          width: 52px;
+          min-width: 52px;
+          max-width: 52px;
+          text-align: center;
+          padding-left: 6px;
+          padding-right: 6px;
+        }
         .family-assets-sort-btn {
           background: none;
           border: none;
@@ -3010,14 +3076,21 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
         }
         .family-assets-sort-arrow { font-size: 9px; color: var(--ledger-muted); }
         .family-assets-td {
-          padding: 9px 12px;
+          padding: 8px 10px;
           border-bottom: 1px solid var(--ledger-border-light);
           color: var(--ledger-text);
           vertical-align: middle;
           overflow: hidden;
           text-overflow: ellipsis;
+          white-space: nowrap;
         }
-        .family-assets-td-title { word-break: break-word; white-space: normal; }
+        .family-assets-td-title {
+          word-break: break-word;
+          white-space: normal;
+          max-width: none;
+          overflow: visible;
+          text-overflow: unset;
+        }
         .family-assets-table tbody tr:nth-child(even) td { background: var(--ledger-bg); }
         .family-assets-table tbody tr:nth-child(odd) td { background: var(--ledger-surface); }
         .family-assets-table tbody tr:hover td { background: var(--ledger-btn-ghost-hover); }
@@ -3030,12 +3103,85 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           white-space: nowrap;
         }
         .family-assets-td-actions {
-          text-align: right;
+          width: 52px;
+          min-width: 52px;
+          max-width: 52px;
+          text-align: center;
+          vertical-align: middle;
+          overflow: visible;
+          position: relative;
+          padding-left: 6px;
+          padding-right: 6px;
+          white-space: normal;
+        }
+        .family-assets-actions-menu {
+          position: relative;
+          display: inline-flex;
+          justify-content: center;
+        }
+        .family-assets-actions-menu--right .family-assets-actions-menu-panel {
+          right: 0;
+          left: auto;
+        }
+        .family-assets-actions-menu-trigger {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          padding: 0;
+          border: 1px solid var(--ledger-border);
+          border-radius: 6px;
+          background: var(--ledger-surface);
+          cursor: pointer;
+          color: var(--ledger-text);
+        }
+        .family-assets-actions-menu-trigger:hover,
+        .family-assets-actions-menu-trigger[aria-expanded="true"] {
+          background: var(--ledger-btn-ghost-hover);
+          border-color: var(--ledger-muted);
+        }
+        .family-assets-actions-menu-burger {
           display: flex;
-          flex-wrap: wrap;
-          gap: 4px 10px;
-          justify-content: flex-end;
-          max-width: 280px;
+          flex-direction: column;
+          justify-content: center;
+          gap: 4px;
+          width: 16px;
+        }
+        .family-assets-actions-menu-burger span {
+          display: block;
+          height: 2px;
+          border-radius: 1px;
+          background: currentColor;
+        }
+        .family-assets-actions-menu-panel {
+          position: absolute;
+          top: calc(100% + 4px);
+          z-index: 40;
+          min-width: 168px;
+          padding: 4px 0;
+          border: 1px solid var(--ledger-border);
+          border-radius: 6px;
+          background: var(--ledger-surface);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        .family-assets-actions-menu-item {
+          display: block;
+          width: 100%;
+          text-align: left;
+          padding: 8px 14px;
+          border: none;
+          background: none;
+          font-size: 13px;
+          color: var(--ledger-text);
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .family-assets-actions-menu-item:hover {
+          background: var(--ledger-btn-ghost-hover);
+        }
+        .family-assets-actions-menu-item--danger {
+          color: #A93B3B;
         }
         .family-assets-action {
           background: none;
@@ -3044,6 +3190,7 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           color: #3C6E91;
           font-size: 11.5px;
           padding: 0;
+          white-space: nowrap;
         }
         .family-assets-action-remove { color: #A93B3B; }
         .family-assets-mobile-toolbar {
@@ -3119,12 +3266,17 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
           flex: 1;
           min-width: 0;
         }
+        .family-assets-mobile-card-head-end {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
         .family-assets-mobile-card-balance {
           font-family: 'IBM Plex Mono', monospace;
           font-size: 13px;
           font-weight: 600;
           color: #2F6B4F;
-          flex-shrink: 0;
           text-align: right;
         }
         .family-assets-mobile-dl {
@@ -3594,7 +3746,8 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
-          .family-assets-print #family-assets-report-title {
+          .family-assets-print #family-assets-report-title,
+          .family-assets-print #family-emergency-snapshot-title {
             color: #000 !important;
             font-weight: 700 !important;
             font-size: 18pt !important;
@@ -6371,6 +6524,9 @@ export default function ExpenseLedger({ user, cloudSync = false, onSignOut }) {
                   onUpdateRecord={updateFamilyFinanceRecord}
                   onRemoveRecord={removeFamilyFinanceRecord}
                   onBulkImportRegistry={bulkImportFamilyFinanceRegistry}
+                  onAddOtherDetail={addHouseholdOtherDetail}
+                  onUpdateOtherDetail={updateHouseholdOtherDetail}
+                  onRemoveOtherDetail={removeHouseholdOtherDetail}
                 />
               </>
             )}

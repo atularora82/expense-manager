@@ -3,6 +3,17 @@
  */
 export const RELEASE_HISTORY = [
   {
+    version: "1.5.0",
+    date: "2026-12-23",
+    summary: "Family assets emergency snapshot, household details, and grid UX",
+    changes: [
+      "Emergency details snapshot report (no balances) with member filter; includes household service entries",
+      "Nominee on bank, FD, SCSS, and insurance; annual fee on credit cards; CSV import/export columns",
+      "Household other details (mobile, broadband, utilities, vehicle, etc.) on the Household view",
+      "Per-type grids show only relevant columns; row actions in a compact menu; layout uses full width",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-16",
     summary: "Family assets tables, import, and mobile layout",

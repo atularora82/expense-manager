@@ -9,7 +9,9 @@ import {
 } from "./familyFinance.js";
 import FamilyFinanceBulkImport from "./FamilyFinanceBulkImport.jsx";
 import FamilyAssetsPrintModal from "./FamilyAssetsPrintModal.jsx";
+import FamilyEmergencySnapshotModal from "./FamilyEmergencySnapshotModal.jsx";
 import FamilyAddHoldingModal from "./FamilyAddHoldingModal.jsx";
+import FamilyHouseholdOtherDetails from "./FamilyHouseholdOtherDetails.jsx";
 import FamilyAssetsGroupedView from "./FamilyAssetsGroupedView.jsx";
 import { useConfirmDelete } from "./ConfirmDeleteProvider.jsx";
 import FamilyUpdateBalanceModal from "./FamilyUpdateBalanceModal.jsx";
@@ -232,6 +234,9 @@ export default function FamilyFinancePanel({
   onUpdateRecord,
   onRemoveRecord,
   onBulkImportRegistry,
+  onAddOtherDetail,
+  onUpdateOtherDetail,
+  onRemoveOtherDetail,
 }) {
   const [memberName, setMemberName] = useState("");
   const [viewMemberId, setViewMemberId] = useState(null);
@@ -243,6 +248,7 @@ export default function FamilyFinancePanel({
   const [showValues, setShowValues] = useState(false);
   const [showGridBalances, setShowGridBalances] = useState(() => readGridBalancesPref());
   const [showPrintReport, setShowPrintReport] = useState(false);
+  const [showEmergencySnapshot, setShowEmergencySnapshot] = useState(false);
   const [balanceUpdateRecord, setBalanceUpdateRecord] = useState(null);
   const [cloneRecord, setCloneRecord] = useState(null);
   const confirmDelete = useConfirmDelete();
@@ -415,6 +421,23 @@ export default function FamilyFinancePanel({
                 fontWeight: 600,
                 padding: "9px 14px",
               }}
+              onClick={() => setShowEmergencySnapshot(true)}
+              disabled={
+                registry.records.length === 0 &&
+                (registry.otherDetails?.length ?? 0) === 0
+              }
+            >
+              Emergency snapshot
+            </button>
+            <button
+              type="button"
+              className="ledger-btn ledger-btn-ghost"
+              style={{
+                textTransform: "none",
+                letterSpacing: "normal",
+                fontWeight: 600,
+                padding: "9px 14px",
+              }}
               onClick={() => setShowValues((v) => !v)}
               aria-pressed={showValues}
             >
@@ -521,6 +544,12 @@ export default function FamilyFinancePanel({
         </div>
       ) : isHouseholdView ? (
         <div style={{ marginBottom: 20 }}>
+          <FamilyHouseholdOtherDetails
+            otherDetails={registry.otherDetails || []}
+            onAdd={onAddOtherDetail}
+            onUpdate={onUpdateOtherDetail}
+            onRemove={onRemoveOtherDetail}
+          />
           {registry.records.length === 0 ? (
             <div style={{ fontSize: 13, color: "var(--ledger-muted)" }}>
               No holdings yet. Choose a member and use <strong>Add holding</strong>.
@@ -686,6 +715,14 @@ export default function FamilyFinancePanel({
         <FamilyAssetsPrintModal
           registry={registry}
           onClose={() => setShowPrintReport(false)}
+          onPrint={() => window.print()}
+        />
+      )}
+
+      {showEmergencySnapshot && (
+        <FamilyEmergencySnapshotModal
+          registry={registry}
+          onClose={() => setShowEmergencySnapshot(false)}
           onPrint={() => window.print()}
         />
       )}

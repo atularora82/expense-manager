@@ -5,11 +5,17 @@ import {
   emptyFamilyAssetFilters,
   familyAssetRowMatchesFilters,
   formatAmountPlain,
+  formatAnnualFeeCell,
   formatBalanceCell,
   formatMaturityDateDDMMYYYY,
   parseInterestRateFromNotes,
   recordMemberName,
 } from "./familyAssetsDisplay.js";
+import FamilyAssetsActionsMenu, { holdingRowActions } from "./FamilyAssetsActionsMenu.jsx";
+import {
+  buildHoldingGridColumns,
+  holdingGridMinWidth,
+} from "./familyAssetsGridColumns.js";
 
 function SortHeader({ label, sortKey, activeKey, sortDir, onSort, align = "left" }) {
   const active = activeKey === sortKey;
@@ -18,6 +24,7 @@ function SortHeader({ label, sortKey, activeKey, sortDir, onSort, align = "left"
       className="family-assets-th sortable"
       style={{ textAlign: align }}
       scope="col"
+      title={label}
     >
       <button
         type="button"
@@ -64,6 +71,7 @@ export default function FamilyAssetsTable({
   showFilterRow = true,
   skipClientFilter = false,
   embedded = false,
+  holdingTypeId = null,
 }) {
   const [internalSortKey, setInternalSortKey] = useState("maturityDate");
   const [internalSortDir, setInternalSortDir] = useState("asc");
@@ -116,11 +124,64 @@ export default function FamilyAssetsTable({
 
   const activeFilterCount = countActiveFamilyAssetFilters(filters);
 
+  const columns = useMemo(
+    () => buildHoldingGridColumns(holdingTypeId, { showMemberColumn }),
+    [holdingTypeId, showMemberColumn]
+  );
+  const tableMinWidth = holdingGridMinWidth(columns);
+
   if (records.length === 0) return null;
 
   const wrapClass = embedded
     ? "family-assets-table-wrap family-assets-table-wrap--embedded"
     : "family-assets-table-wrap";
+
+  function renderBodyCell(col, record) {
+    const interest = record._interestRate;
+    const maturityAmt = record.maturityDate
+      ? formatAmountPlain(record.value, showGridBalances)
+      : "—";
+
+    switch (col.id) {
+      case "identifier":
+        return record.identifier || "—";
+      case "member":
+        return record._memberName || "—";
+      case "title":
+        return record.title;
+      case "institution":
+        return record.institution || "—";
+      case "nominee":
+        return record.nominee || "—";
+      case "balance":
+        return formatBalanceCell(record, showGridBalances);
+      case "interest":
+        return interest ? `${interest}%` : "—";
+      case "annualFee":
+        return formatAnnualFeeCell(record, showGridBalances);
+      case "maturityAmt":
+        return maturityAmt;
+      case "maturityDate":
+        return record.maturityDate
+          ? formatMaturityDateDDMMYYYY(record.maturityDate)
+          : "—";
+      default:
+        return null;
+    }
+  }
+
+  function cellClassName(col) {
+    if (col.id === "actions") return "family-assets-td family-assets-td-actions";
+    const parts = ["family-assets-td"];
+    if (col.id === "title") parts.push("family-assets-td-title");
+    if (col.id === "identifier") parts.push("family-assets-td-mono");
+    if (col.id === "member") parts.push("family-assets-name");
+    if (col.align === "right" || col.id === "balance" || col.id === "interest") {
+      parts.push("family-assets-td-num");
+    }
+    if (col.grow) parts.push("family-assets-td-grow");
+    return parts.join(" ");
+  }
 
   return (
     <div>
@@ -157,136 +218,84 @@ export default function FamilyAssetsTable({
         </div>
       )}
       <div className={wrapClass}>
-        <table className="family-assets-table">
+        <table
+          className="family-assets-table family-assets-table--holdings"
+          style={{ width: "100%", minWidth: tableMinWidth }}
+        >
           <colgroup>
-            <col style={{ width: showMemberColumn ? "11%" : "12%" }} />
-            {showMemberColumn && <col style={{ width: "9%" }} />}
-            <col style={{ width: showMemberColumn ? "17%" : "19%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "5%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "7%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "8%" }} />
+            {columns.map((col) => (
+              <col
+                key={col.id}
+                className={col.grow ? "family-assets-col-grow" : undefined}
+                style={col.grow ? undefined : { width: col.width }}
+              />
+            ))}
           </colgroup>
           <thead>
             <tr>
-              <SortHeader
-                label="Account Number"
-                sortKey="identifier"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-              />
-              {showMemberColumn && (
-                <SortHeader
-                  label="Name"
-                  sortKey="memberName"
-                  activeKey={sortKey}
-                  sortDir={sortDir}
-                  onSort={handleSort}
-                />
-              )}
-              <SortHeader
-                label="Account Category"
-                sortKey="title"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-              />
-              <SortHeader
-                label="Bank / Provider"
-                sortKey="institution"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-              />
-              <th className="family-assets-th" style={{ textAlign: "center" }}>
-                Currency
-              </th>
-              <SortHeader
-                label="Balance"
-                sortKey="value"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                align="right"
-              />
-              <SortHeader
-                label="Interest Rate"
-                sortKey="interestRate"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                align="right"
-              />
-              <th className="family-assets-th" style={{ textAlign: "right" }}>
-                Maturity Amount
-              </th>
-              <SortHeader
-                label="Maturity Date"
-                sortKey="maturityDate"
-                activeKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                align="right"
-              />
-              <th className="family-assets-th family-assets-th-actions"> </th>
+              {columns.map((col) => {
+                if (col.id === "actions") {
+                  return <th key={col.id} className="family-assets-th family-assets-th-actions" />;
+                }
+                if (col.sortKey) {
+                  return (
+                    <SortHeader
+                      key={col.id}
+                      label={col.label}
+                      sortKey={col.sortKey}
+                      activeKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={handleSort}
+                      align={col.align || "left"}
+                    />
+                  );
+                }
+                return (
+                  <th
+                    key={col.id}
+                    className="family-assets-th"
+                    style={{ textAlign: col.align || "left" }}
+                    title={col.label}
+                  >
+                    {col.label}
+                  </th>
+                );
+              })}
             </tr>
             {showFilterRow && (
-            <tr className="family-assets-filter-row">
-              <FilterCell
-                value={filters.identifier}
-                onChange={(v) => setFilter("identifier", v)}
-                placeholder="Filter…"
-              />
-              {showMemberColumn && (
-                <FilterCell
-                  value={filters.memberName}
-                  onChange={(v) => setFilter("memberName", v)}
-                  placeholder="Filter…"
-                />
-              )}
-              <FilterCell
-                value={filters.title}
-                onChange={(v) => setFilter("title", v)}
-                placeholder="Filter…"
-              />
-              <FilterCell
-                value={filters.institution}
-                onChange={(v) => setFilter("institution", v)}
-                placeholder="Filter…"
-              />
-              <th className="family-assets-th family-assets-th-filter" />
-              <FilterCell
-                value={filters.balance}
-                onChange={(v) => setFilter("balance", v)}
-                placeholder="Filter…"
-                align="right"
-              />
-              <FilterCell
-                value={filters.interestRate}
-                onChange={(v) => setFilter("interestRate", v)}
-                placeholder="Filter…"
-                align="right"
-              />
-              <th className="family-assets-th family-assets-th-filter" />
-              <FilterCell
-                value={filters.maturityDate}
-                onChange={(v) => setFilter("maturityDate", v)}
-                placeholder="dd/mm…"
-                align="right"
-              />
-              <th className="family-assets-th family-assets-th-filter family-assets-th-actions" />
-            </tr>
+              <tr className="family-assets-filter-row">
+                {columns.map((col) => {
+                  if (col.id === "actions") {
+                    return (
+                      <th
+                        key={col.id}
+                        className="family-assets-th family-assets-th-filter family-assets-th-actions"
+                      />
+                    );
+                  }
+                  if (col.filterKey) {
+                    return (
+                      <FilterCell
+                        key={col.id}
+                        value={filters[col.filterKey]}
+                        onChange={(v) => setFilter(col.filterKey, v)}
+                        placeholder={col.filterKey === "maturityDate" ? "dd/mm…" : "Filter…"}
+                        align={col.align || "left"}
+                      />
+                    );
+                  }
+                  return (
+                    <th key={col.id} className="family-assets-th family-assets-th-filter" />
+                  );
+                })}
+              </tr>
             )}
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={showMemberColumn ? 11 : 10}
+                  colSpan={columns.length}
                   className="family-assets-td"
                   style={{ textAlign: "center", color: "var(--ledger-muted)", padding: "20px 12px" }}
                 >
@@ -294,75 +303,36 @@ export default function FamilyAssetsTable({
                 </td>
               </tr>
             ) : (
-              rows.map((record) => {
-                const interest = record._interestRate;
-                const maturityAmt = record.maturityDate
-                  ? formatAmountPlain(record.value, showGridBalances)
-                  : "—";
-                return (
-                  <tr key={record.id}>
-                    <td className="family-assets-td family-assets-td-mono">
-                      {record.identifier || "—"}
-                    </td>
-                    {showMemberColumn && (
-                      <td className="family-assets-td family-assets-name">
-                        {record._memberName || "—"}
+              rows.map((record) => (
+                <tr key={record.id}>
+                  {columns.map((col) => {
+                    if (col.id === "actions") {
+                      return (
+                        <td key={col.id} className={cellClassName(col)}>
+                          <FamilyAssetsActionsMenu
+                            actions={holdingRowActions({
+                              record,
+                              onEditRecord,
+                              onCloneRecord,
+                              onUpdateBalanceRecord,
+                              onRemoveRecord,
+                            })}
+                          />
+                        </td>
+                      );
+                    }
+                    return (
+                      <td
+                        key={col.id}
+                        className={cellClassName(col)}
+                        style={col.align ? { textAlign: col.align } : undefined}
+                      >
+                        {renderBodyCell(col, record)}
                       </td>
-                    )}
-                    <td className="family-assets-td family-assets-td-title">{record.title}</td>
-                    <td className="family-assets-td">{record.institution || "—"}</td>
-                    <td className="family-assets-td" style={{ textAlign: "center" }}>
-                      INR
-                    </td>
-                    <td className="family-assets-td family-assets-td-num">
-                      {formatBalanceCell(record, showGridBalances)}
-                    </td>
-                    <td className="family-assets-td family-assets-td-num">
-                      {interest ? interest : "—"}
-                    </td>
-                    <td className="family-assets-td family-assets-td-num">{maturityAmt}</td>
-                    <td className="family-assets-td family-assets-td-num">
-                      {record.maturityDate
-                        ? formatMaturityDateDDMMYYYY(record.maturityDate)
-                        : "—"}
-                    </td>
-                    <td className="family-assets-td family-assets-td-actions">
-                      <button
-                        type="button"
-                        className="family-assets-action"
-                        onClick={() => onEditRecord(record)}
-                      >
-                        Edit
-                      </button>
-                      {onCloneRecord && (
-                        <button
-                          type="button"
-                          className="family-assets-action"
-                          onClick={() => onCloneRecord(record)}
-                        >
-                          Clone
-                        </button>
-                      )}
-                      {onUpdateBalanceRecord && (
-                        <button
-                          type="button"
-                          className="family-assets-action"
-                          onClick={() => onUpdateBalanceRecord(record)}
-                        >
-                          Update balance
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="family-assets-action family-assets-action-remove"
-                        onClick={() => onRemoveRecord(record.id)}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
+                    );
+                  })}
+                </tr>
+              ))
             )}
           </tbody>
         </table>

@@ -88,6 +88,8 @@ export const FAMILY_FINANCE_TEMPLATE_HEADERS = [
   "Value",
   "Institution",
   "Identifier",
+  "Nominee",
+  "Annual Fee",
   "Maturity",
   "As Of",
   "Notes",
@@ -101,6 +103,8 @@ const TEMPLATE_SAMPLE_ROWS = [
     "125000",
     "HDFC Bank",
     "XXXX1234",
+    "Spouse",
+    "",
     "",
     "2026-11-01",
     "",
@@ -113,19 +117,23 @@ const TEMPLATE_SAMPLE_ROWS = [
     "Axis MF",
     "folio-991",
     "",
+    "",
+    "",
     "2026-11-01",
     "",
   ],
   [
     "Self",
-    "home_loan",
-    "SBI Home Loan",
-    "3200000",
-    "SBI",
-    "HL-009",
+    "credit_card",
+    "HDFC Regalia",
+    "42000",
+    "HDFC Bank",
+    "XXXX5678",
+    "",
+    "2500",
     "",
     "2026-11-01",
-    "Outstanding principal",
+    "Outstanding",
   ],
 ];
 
@@ -163,6 +171,8 @@ export function downloadFamilyFinanceExport(registry) {
         record.value,
         record.institution || "",
         record.identifier || "",
+        record.nominee || "",
+        record.annualFee ?? "",
         record.maturityDate || "",
         record.asOfDate || "",
         record.notes || "",
@@ -199,6 +209,8 @@ function parseRowToPreview(row, rowNum, registry) {
   const maturityRaw = getField(row, "maturity", "maturity date", "matureson");
   const asOfRaw = getField(row, "as of", "asof", "as_of", "snapshot date", "date");
   const notes = String(getField(row, "notes", "remark", "comments") ?? "").trim();
+  const nominee = String(getField(row, "nominee") ?? "").trim();
+  const annualFeeRaw = getField(row, "annual fee", "annual_fee", "annualfee");
 
   if (!memberName && !title && !valueRaw && !typeRaw) {
     return null;
@@ -249,6 +261,8 @@ function parseRowToPreview(row, rowNum, registry) {
     maturityDate,
     asOfDate: asOfDate || (errors.length === 0 ? new Date().toISOString().slice(0, 10) : null),
     notes,
+    nominee,
+    annualFee: annualFeeRaw != null && annualFeeRaw !== "" ? parseAmount(annualFeeRaw) : null,
   };
 }
 
@@ -329,6 +343,8 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
           value: row.value,
           institution: row.institution,
           identifier: row.identifier,
+          nominee: row.nominee,
+          annualFee: row.annualFee,
           maturityDate: row.maturityDate,
           asOfDate: row.asOfDate,
           notes: row.notes,
@@ -349,6 +365,8 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
       maturityDate: row.maturityDate,
       asOfDate: row.asOfDate,
       notes: row.notes,
+      nominee: row.nominee,
+      annualFee: row.annualFee,
     });
     if (!created) {
       skipped += 1;
@@ -363,7 +381,11 @@ export function applyFamilyFinanceImport(registry, previewRows, { createMembers 
   }
 
   return {
-    registry: normalizeFamilyFinanceRegistry({ members, records }),
+    registry: normalizeFamilyFinanceRegistry({
+      members,
+      records,
+      otherDetails: registry.otherDetails,
+    }),
     stats: { added, updated, skipped, membersCreated },
   };
 }

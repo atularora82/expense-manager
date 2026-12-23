@@ -5,6 +5,20 @@ export function parseInterestRateFromNotes(notes) {
   return m ? m[1] : "";
 }
 
+export function effectiveInterestRate(record) {
+  return parseInterestRateFromNotes(record?.notes);
+}
+
+export function formatAnnualFeeCell(record, showValues) {
+  const fee = record?.annualFee;
+  if (fee == null || !Number.isFinite(Number(fee))) return "—";
+  if (!showValues) return "••••";
+  return Number(fee).toLocaleString("en-IN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function formatMaturityDateDDMMYYYY(isoDate) {
   if (!isoDate) return "";
   const parts = String(isoDate).slice(0, 10).split("-");

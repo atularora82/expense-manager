@@ -25,8 +25,44 @@ export const financeRecordTypeMap = Object.fromEntries(
 
 const VALID_TYPE_IDS = new Set(FINANCE_RECORD_TYPES.map((t) => t.id));
 
+export const NOMINEE_RECORD_TYPES = new Set(["bank", "fixed_deposit", "scss", "insurance"]);
+
+export function recordUsesNominee(type) {
+  return NOMINEE_RECORD_TYPES.has(type);
+}
+
+export function recordUsesAnnualFee(type) {
+  return type === "credit_card";
+}
+
+export const HOUSEHOLD_OTHER_DETAIL_CATEGORIES = [
+  { id: "mobile_postpaid", label: "Post-paid mobile" },
+  { id: "broadband", label: "Broadband / Wi‑Fi" },
+  { id: "electricity", label: "Electricity" },
+  { id: "gas", label: "Gas (piped / LPG)" },
+  { id: "water", label: "Water supply" },
+  { id: "vehicle", label: "Vehicle (RC / insurance / service)" },
+  { id: "dth_cable", label: "DTH / cable TV" },
+  { id: "society", label: "Society / maintenance" },
+  { id: "streaming", label: "Streaming / OTT" },
+  { id: "domestic", label: "Domestic help / security" },
+  { id: "other", label: "Other" },
+];
+
+const VALID_OTHER_DETAIL_CATEGORY_IDS = new Set(
+  HOUSEHOLD_OTHER_DETAIL_CATEGORIES.map((c) => c.id)
+);
+
+export function householdOtherDetailCategoryLabel(categoryId) {
+  return (
+    HOUSEHOLD_OTHER_DETAIL_CATEGORIES.find((c) => c.id === categoryId)?.label ||
+    String(categoryId || "").trim() ||
+    "Other"
+  );
+}
+
 export function emptyFamilyFinanceRegistry() {
-  return { members: [], records: [] };
+  return { members: [], records: [], otherDetails: [] };
 }
 
 export function createFamilyMember(name) {
@@ -39,6 +75,12 @@ export function createFamilyMember(name) {
   };
 }
 
+function parseOptionalAmount(raw) {
+  if (raw === "" || raw == null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function financialRecordFieldsFromForm({
   memberId,
   type = "bank",
@@ -49,12 +91,22 @@ export function financialRecordFieldsFromForm({
   notes = "",
   maturityDate = null,
   asOfDate = null,
+  nominee = "",
+  annualFee = null,
 }) {
   const member = String(memberId || "").trim();
   const recordType = VALID_TYPE_IDS.has(type) ? type : null;
   const trimmedTitle = String(title || "").trim();
   const amount = Number(value);
   if (!member || !trimmedTitle || !recordType || !Number.isFinite(amount)) return null;
+
+  const nomineeStr = recordUsesNominee(recordType)
+    ? String(nominee || "").trim()
+    : "";
+  let annualFeeNum = null;
+  if (recordUsesAnnualFee(recordType)) {
+    annualFeeNum = parseOptionalAmount(annualFee);
+  }
 
   return {
     memberId: member,
@@ -66,6 +118,43 @@ export function financialRecordFieldsFromForm({
     notes: String(notes || "").trim(),
     maturityDate: maturityDate || null,
     asOfDate: asOfDate || new Date().toISOString().slice(0, 10),
+    nominee: nomineeStr,
+    annualFee: annualFeeNum,
+  };
+}
+
+export function householdOtherDetailFieldsFromForm({
+  category = "other",
+  title,
+  provider = "",
+  reference = "",
+  contact = "",
+  billingCycle = "",
+  notes = "",
+}) {
+  const trimmedTitle = String(title || "").trim();
+  if (!trimmedTitle) return null;
+  const cat = VALID_OTHER_DETAIL_CATEGORY_IDS.has(category) ? category : "other";
+  return {
+    category: cat,
+    title: trimmedTitle,
+    provider: String(provider || "").trim(),
+    reference: String(reference || "").trim(),
+    contact: String(contact || "").trim(),
+    billingCycle: String(billingCycle || "").trim(),
+    notes: String(notes || "").trim(),
+  };
+}
+
+export function createHouseholdOtherDetail(fields) {
+  const normalized = householdOtherDetailFieldsFromForm(fields);
+  if (!normalized) return null;
+  const now = new Date().toISOString();
+  return {
+    id: uid(),
+    ...normalized,
+    createdAt: now,
+    updatedAt: now,
   };
 }
 
@@ -103,18 +192,43 @@ export function normalizeFamilyFinanceRegistry(raw) {
       )
     : [];
 
+  const otherDetails = Array.isArray(raw.otherDetails)
+    ? raw.otherDetails
+        .filter((d) => d && d.id && String(d.title || "").trim())
+        .map((d) => {
+          const cat = VALID_OTHER_DETAIL_CATEGORY_IDS.has(d.category) ? d.category : "other";
+          return {
+            ...d,
+            category: cat,
+            title: String(d.title).trim(),
+            provider: String(d.provider || "").trim(),
+            reference: String(d.reference || "").trim(),
+            contact: String(d.contact || "").trim(),
+            billingCycle: String(d.billingCycle || "").trim(),
+            notes: String(d.notes || "").trim(),
+          };
+        })
+    : [];
+
   return {
     members,
-    records: records.map((r) => ({
-      ...r,
-      title: String(r.title).trim(),
-      institution: String(r.institution || "").trim(),
-      value: Number(r.value),
-      identifier: String(r.identifier || "").trim(),
-      notes: String(r.notes || "").trim(),
-      maturityDate: r.maturityDate || null,
-      asOfDate: r.asOfDate || null,
-    })),
+    records: records.map((r) => {
+      const type = VALID_TYPE_IDS.has(r.type) ? r.type : r.type;
+      const annualFee = recordUsesAnnualFee(type) ? parseOptionalAmount(r.annualFee) : null;
+      return {
+        ...r,
+        title: String(r.title).trim(),
+        institution: String(r.institution || "").trim(),
+        value: Number(r.value),
+        identifier: String(r.identifier || "").trim(),
+        notes: String(r.notes || "").trim(),
+        maturityDate: r.maturityDate || null,
+        asOfDate: r.asOfDate || null,
+        nominee: recordUsesNominee(type) ? String(r.nominee || "").trim() : "",
+        annualFee,
+      };
+    }),
+    otherDetails,
   };
 }
 
@@ -249,6 +363,20 @@ function daysFromToday(isoDate, todayISO) {
 export function isMaturityTrackedInvestment(type) {
   if (type === "fixed_deposit" || type === "scss") return true;
   return recordBucketId(type) === "investments";
+}
+
+/** Which optional columns to show in the per-type holdings grid. */
+export function holdingGridColumnFlags(holdingTypeId) {
+  const type = holdingTypeId || "";
+  const maturityTracked =
+    type === "fixed_deposit" || type === "scss" || isMaturityTrackedInvestment(type);
+  return {
+    nominee: recordUsesNominee(type),
+    annualFee: recordUsesAnnualFee(type),
+    maturity: maturityTracked,
+    interest:
+      maturityTracked || type === "home_loan" || type === "personal_loan",
+  };
 }
 
 /**

@@ -1,6 +1,7 @@
 import {
   FINANCE_RECORD_TYPES,
   financeRecordTypeMap,
+  householdOtherDetailCategoryLabel,
   summarizeFamilyFinance,
 } from "./familyFinance.js";
 
@@ -13,11 +14,7 @@ function sortByMaturityEarliest(a, b) {
   return String(a.title).localeCompare(String(b.title));
 }
 
-/**
- * Build a household print report: each member → sections per holding type → line items.
- * @param {{ memberIds?: string[] | null }} options — when set, only these member ids are included
- */
-export function buildFamilyAssetsPrintReport(registry, options = {}) {
+function scopeRegistryMembers(registry, options = {}) {
   const allMemberIds = registry.members.map((m) => m.id);
   const memberIds = options.memberIds;
   const useAllMembers =
@@ -29,16 +26,22 @@ export function buildFamilyAssetsPrintReport(registry, options = {}) {
 
   const scopedMembers = registry.members.filter((m) => idSet.has(m.id));
   const scopedRecords = registry.records.filter((r) => idSet.has(r.memberId));
-  const scopedRegistry = { members: scopedMembers, records: scopedRecords };
 
-  const household = summarizeFamilyFinance(scopedRegistry, {});
+  return {
+    scopedMembers,
+    scopedRecords,
+    scopedRegistry: { members: scopedMembers, records: scopedRecords },
+    useAllMembers,
+    idSet,
+    allMemberIds,
+  };
+}
 
-  const members = [...scopedMembers]
+function groupRecordsByTypeForMembers(scopedMembers, scopedRecords) {
+  return [...scopedMembers]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((member) => {
       const records = scopedRecords.filter((r) => r.memberId === member.id);
-      const summary = summarizeFamilyFinance(scopedRegistry, { memberId: member.id });
-
       const byType = Object.create(null);
       for (const record of records) {
         if (!byType[record.type]) byType[record.type] = [];
@@ -49,34 +52,126 @@ export function buildFamilyAssetsPrintReport(registry, options = {}) {
         const items = byType[typeDef.id];
         if (!items?.length) return null;
         const sorted = [...items].sort(sortByMaturityEarliest);
-        const total = sorted.reduce((sum, r) => sum + Math.abs(Number(r.value) || 0), 0);
-        return {
-          typeId: typeDef.id,
-          label: typeDef.label,
-          side: typeDef.side,
-          total,
-          count: sorted.length,
-          items: sorted,
-        };
+        return { typeDef, sorted };
       }).filter(Boolean);
 
+      return { member, typeSections };
+    })
+    .filter((block) => block.typeSections.length > 0);
+}
+
+function reportMeta(registry, scopedMembers, scopedRecords, useAllMembers, idSet) {
+  return {
+    memberCount: scopedMembers.length,
+    recordCount: scopedRecords.length,
+    totalMemberCount: registry.members.length,
+    allMembersIncluded: useAllMembers || idSet.size >= registry.members.length,
+    includedMemberIds: [...idSet],
+  };
+}
+
+export function toEmergencySnapshotItem(record) {
+  const typeInfo = financeRecordTypeMap[record.type];
+  return {
+    id: record.id,
+    title: record.title,
+    typeLabel: typeInfo?.label || record.type,
+    institution: record.institution || "",
+    identifier: record.identifier || "",
+    nominee: record.nominee || "",
+    maturityDate: record.maturityDate || null,
+    notes: record.notes || "",
+  };
+}
+
+export function toEmergencyOtherDetailItem(detail) {
+  return {
+    id: detail.id,
+    categoryLabel: householdOtherDetailCategoryLabel(detail.category),
+    title: detail.title,
+    provider: detail.provider || "",
+    reference: detail.reference || "",
+    contact: detail.contact || "",
+    billingCycle: detail.billingCycle || "",
+    notes: detail.notes || "",
+  };
+}
+
+/**
+ * Emergency snapshot: holdings contact/reference details only (no balances or totals).
+ * @param {{ memberIds?: string[] | null }} options
+ */
+export function buildFamilyEmergencySnapshotReport(registry, options = {}) {
+  const { scopedMembers, scopedRecords, useAllMembers, idSet } = scopeRegistryMembers(
+    registry,
+    options
+  );
+
+  const members = groupRecordsByTypeForMembers(scopedMembers, scopedRecords).map(
+    ({ member, typeSections }) => ({
+      member,
+      typeSections: typeSections.map(({ typeDef, sorted }) => ({
+        typeId: typeDef.id,
+        label: typeDef.label,
+        side: typeDef.side,
+        count: sorted.length,
+        items: sorted.map(toEmergencySnapshotItem),
+      })),
+    })
+  );
+
+  const otherDetails = (registry.otherDetails || [])
+    .map(toEmergencyOtherDetailItem)
+    .sort(
+      (a, b) =>
+        a.categoryLabel.localeCompare(b.categoryLabel) || a.title.localeCompare(b.title)
+    );
+
+  return {
+    generatedAt: new Date().toISOString(),
+    members,
+    otherDetails,
+    otherDetailCount: otherDetails.length,
+    ...reportMeta(registry, scopedMembers, scopedRecords, useAllMembers, idSet),
+  };
+}
+
+/**
+ * Build a household print report: each member → sections per holding type → line items.
+ * @param {{ memberIds?: string[] | null }} options — when set, only these member ids are included
+ */
+export function buildFamilyAssetsPrintReport(registry, options = {}) {
+  const { scopedMembers, scopedRecords, scopedRegistry, useAllMembers, idSet } =
+    scopeRegistryMembers(registry, options);
+
+  const household = summarizeFamilyFinance(scopedRegistry, {});
+
+  const members = groupRecordsByTypeForMembers(scopedMembers, scopedRecords).map(
+    ({ member, typeSections }) => {
+      const summary = summarizeFamilyFinance(scopedRegistry, { memberId: member.id });
       return {
         member,
         summary,
-        typeSections,
+        typeSections: typeSections.map(({ typeDef, sorted }) => {
+          const total = sorted.reduce((sum, r) => sum + Math.abs(Number(r.value) || 0), 0);
+          return {
+            typeId: typeDef.id,
+            label: typeDef.label,
+            side: typeDef.side,
+            total,
+            count: sorted.length,
+            items: sorted,
+          };
+        }),
       };
-    })
-    .filter((block) => block.typeSections.length > 0);
+    }
+  );
 
   return {
     generatedAt: new Date().toISOString(),
     household,
     members,
-    memberCount: scopedMembers.length,
-    recordCount: scopedRecords.length,
-    totalMemberCount: registry.members.length,
-    allMembersIncluded: useAllMembers || idSet.size >= allMemberIds.length,
-    includedMemberIds: [...idSet],
+    ...reportMeta(registry, scopedMembers, scopedRecords, useAllMembers, idSet),
   };
 }
 

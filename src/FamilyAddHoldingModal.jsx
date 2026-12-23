@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { FINANCE_RECORD_TYPES, financialRecordFieldsFromForm } from "./familyFinance.js";
+import {
+  FINANCE_RECORD_TYPES,
+  financialRecordFieldsFromForm,
+  recordUsesAnnualFee,
+  recordUsesNominee,
+} from "./familyFinance.js";
 import LedgerModal from "./LedgerModal.jsx";
 
 const labelStyle = {
@@ -22,6 +27,8 @@ const emptyForm = {
   maturityDate: "",
   asOfDate: "",
   notes: "",
+  nominee: "",
+  annualFee: "",
 };
 
 function formFromRecord(record) {
@@ -35,6 +42,8 @@ function formFromRecord(record) {
     maturityDate: record.maturityDate || "",
     asOfDate: record.asOfDate || "",
     notes: record.notes || "",
+    nominee: record.nominee || "",
+    annualFee: record.annualFee != null ? String(record.annualFee) : "",
   };
 }
 
@@ -82,6 +91,9 @@ export default function FamilyAddHoldingModal({
 
   if (!open) return null;
 
+  const showNominee = recordUsesNominee(form.type);
+  const showAnnualFee = recordUsesAnnualFee(form.type);
+
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
@@ -98,6 +110,8 @@ export default function FamilyAddHoldingModal({
       maturityDate: form.maturityDate || null,
       asOfDate: form.asOfDate || null,
       notes: form.notes,
+      nominee: form.nominee,
+      annualFee: form.annualFee,
     });
     if (!fields) return;
 
@@ -241,6 +255,31 @@ export default function FamilyAddHoldingModal({
               onChange={(e) => updateField("maturityDate", e.target.value)}
             />
           </div>
+          {showNominee && (
+            <div style={{ gridColumn: "1 / -1" }}>
+              <label style={labelStyle}>Nominee</label>
+              <input
+                className="ledger-input"
+                value={form.nominee}
+                onChange={(e) => updateField("nominee", e.target.value)}
+                placeholder="Registered nominee name"
+              />
+            </div>
+          )}
+          {showAnnualFee && (
+            <div>
+              <label style={labelStyle}>Annual fee (₹)</label>
+              <input
+                className="ledger-input"
+                type="number"
+                step="1"
+                min="0"
+                value={form.annualFee}
+                onChange={(e) => updateField("annualFee", e.target.value)}
+                placeholder="Card renewal / membership"
+              />
+            </div>
+          )}
           <div style={{ gridColumn: "1 / -1" }}>
             <label style={labelStyle}>Notes</label>
             <input
